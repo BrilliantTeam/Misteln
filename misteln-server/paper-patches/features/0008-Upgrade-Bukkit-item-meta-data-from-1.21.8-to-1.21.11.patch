@@ -5,10 +5,10 @@ Subject: [PATCH] Upgrade Bukkit item meta data from 1.21.8 to 1.21.11
 
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/inventory/CraftItemStack.java b/src/main/java/org/bukkit/craftbukkit/inventory/CraftItemStack.java
-index a9c22da00399f221c921826806e18aed5d449381..1fded8b0fc50a7c0f8330d1f1d3d47f41d88be8f 100644
+index 4bdd84d089d44718b0fc81f4ea1c7198abe3dbcd..e0195ea7fc51d3cecfb927ccf056853f5974e683 100644
 --- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftItemStack.java
 +++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftItemStack.java
-@@ -421,6 +421,11 @@ public final class CraftItemStack extends ItemStack {
+@@ -422,6 +422,11 @@ public final class CraftItemStack extends ItemStack {
              void skullCallback(final ResolvableProfile profile) {
                  itemStack.set(DataComponents.PROFILE, profile);
              }
@@ -20,7 +20,7 @@ index a9c22da00399f221c921826806e18aed5d449381..1fded8b0fc50a7c0f8330d1f1d3d47f4
          };
          // Paper end - support updating profile after resolving it
          ((CraftMetaItem) itemMeta).applyToItem(tag);
-@@ -476,6 +481,11 @@ public final class CraftItemStack extends ItemStack {
+@@ -477,6 +482,11 @@ public final class CraftItemStack extends ItemStack {
                  void skullCallback(final ResolvableProfile resolvableProfile) {
                      item.set(DataComponents.PROFILE, resolvableProfile);
                  }

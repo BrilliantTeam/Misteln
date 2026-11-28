@@ -85,10 +85,10 @@ index 6adfff4dd7d0afb2ac2181d58510c6e1eb2af127..a491e1a06e2b314d1035ebbfbe1aa322
                      }
  
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index bc8c817dfd3190e9c6f6175e89df16923530151b..5e28c091c00a6e5ef9a6c24a605d1292b2a4e29c 100644
+index a592df316c4bf463be04858f47c9704ad55776ef..bc086d4040bbf7ec11235acf20e8d21f9ccf8ef8 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -2262,7 +2262,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -2266,7 +2266,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
  
      @Override
      public boolean isAlive() {

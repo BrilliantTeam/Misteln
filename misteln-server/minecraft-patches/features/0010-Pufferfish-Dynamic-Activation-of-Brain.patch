@@ -72,7 +72,7 @@ index e29a6cc8778056c8beb380ed2626e49650c24872..ba96636eeb0466af5295886eec7f5139
                              if (!tickRateManager.isEntityFrozen(entity)) {
                                  profiler.push("checkDespawn");
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 6c035ab17a83be8e6ad4191636d3062db6503463..f61829bc638b7c5d60da318060123e716d2737b8 100644
+index 6c035ab17a83be8e6ad4191636d3062db6503463..3ecc16943ca23b33d624d0b07cd74be020df271c 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -389,6 +389,8 @@ public abstract class Entity
@@ -80,7 +80,7 @@ index 6c035ab17a83be8e6ad4191636d3062db6503463..f61829bc638b7c5d60da318060123e71
      private final int despawnTime; // Paper - entity despawn time limit
      public int totalEntityAge; // Paper - age-like counter for all entities
 +    public boolean activatedPriorityReset = false; // Pufferfish - DAB
-+    public int activatedPriority = org.brilliantw.misteln.MistelnConfig.dabEnabled ? org.brilliantw.misteln.MistelnConfig.dabMaxTickFreq : 1; // Pufferfish - DAB (golf score)
++    public int activatedPriority = 1; // Pufferfish - DAB (golf score)
      public final io.papermc.paper.entity.activation.ActivationType activationType = io.papermc.paper.entity.activation.ActivationType.activationTypeFor(this); // Paper - EAR 2/tracking ranges
      public @Nullable Boolean immuneToFire = null; // Purpur - Fire immune API
      // Paper start - EAR 2

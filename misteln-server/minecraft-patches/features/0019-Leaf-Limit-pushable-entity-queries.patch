@@ -224,10 +224,10 @@ index 0000000000000000000000000000000000000000..a0a34f681406573bfcc32cdf307365a2
 +    }
 +}
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index b9296f2de35fa46b07e637b8f0aed8319313deeb..d9b729d257ab75f93f25353a770076bc48e7f862 100644
+index 6183989dc329c8469bc9985e878526b424aaf768..98e3259d113e540b0d9f99b2506938a97904f354 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -4021,42 +4021,41 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -4025,42 +4025,41 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          }
  
          int maxCramming = ((ServerLevel) this.level()).getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
