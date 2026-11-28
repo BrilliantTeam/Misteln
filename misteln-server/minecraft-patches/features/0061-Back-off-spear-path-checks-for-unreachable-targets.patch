@@ -1,0 +1,75 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: RICE0707 <master.end.9377@gmail.com>
+Date: Sat, 28 Nov 2026 17:03:18 +0800
+Subject: [PATCH] Back off spear path checks for unreachable targets
+
+
+diff --git a/net/minecraft/world/entity/ai/goal/SpearUseGoal.java b/net/minecraft/world/entity/ai/goal/SpearUseGoal.java
+index 1d828b3561ec06bdc94fe1e9c0a431f0a0e2d196..144cfa2785b56fdc70eb6a2be8761af6105cee23 100644
+--- a/net/minecraft/world/entity/ai/goal/SpearUseGoal.java
++++ b/net/minecraft/world/entity/ai/goal/SpearUseGoal.java
+@@ -9,6 +9,7 @@ import net.minecraft.world.entity.LivingEntity;
+ import net.minecraft.world.entity.Mob;
+ import net.minecraft.world.entity.ai.util.LandRandomPos;
+ import net.minecraft.world.entity.monster.Monster;
++import net.minecraft.world.level.pathfinder.Path;
+ import net.minecraft.world.item.component.KineticWeapon;
+ import net.minecraft.world.phys.Vec3;
+ import org.jspecify.annotations.Nullable;
+@@ -25,6 +26,9 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+     private final double speedModifierWhenRepositioning;
+     private final float approachDistanceSq;
+     private final float targetInRangeRadiusSq;
++    private int unreachableTargetId;
++    private int unreachableChecks;
++    private int ticksUntilNextPathCheck;
+ 
+     public SpearUseGoal(
+         final T mob,
+@@ -92,9 +96,10 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+             int mountDistance = this.mob.isPassenger() ? 2 : 0;
+             this.mob.lookAt(target, 30.0F, 30.0F);
+             this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
++            this.ticksUntilNextPathCheck = Math.max(this.ticksUntilNextPathCheck - 1, 0);
+             if (this.state.notEngagedYet()) {
+                 if (targetDistSqr > this.approachDistanceSq) {
+-                    this.mob.getNavigation().moveTo(target, speedModifier * this.speedModifierWhenRepositioning);
++                    this.moveToTarget(target, speedModifier * this.speedModifierWhenRepositioning);
+                     return;
+                 }
+ 
+@@ -125,7 +130,7 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+                         this.state.awayPos = null;
+                     }
+                 } else {
+-                    this.mob.getNavigation().moveTo(target, speedModifier * this.speedModifierWhenCharging);
++                    this.moveToTarget(target, speedModifier * this.speedModifierWhenCharging);
+                     if (targetDistSqr < this.targetInRangeRadiusSq || this.mob.getNavigation().isDone()) {
+                         double distance = Math.sqrt(targetDistSqr);
+                         this.state.awayPos = LandRandomPos.getPosAway(
+@@ -137,6 +142,25 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+         }
+     }
+ 
++    private void moveToTarget(final LivingEntity target, final double speedModifier) {
++        if (target.getId() != this.unreachableTargetId) {
++            this.unreachableTargetId = target.getId();
++            this.unreachableChecks = 0;
++            this.ticksUntilNextPathCheck = 0;
++        } else if (this.ticksUntilNextPathCheck > 0) {
++            return;
++        }
++
++        this.mob.getNavigation().moveTo(target, speedModifier);
++        final Path path = this.mob.getNavigation().getPath();
++        if (path != null && path.canReach() || this.mob.isWithinMeleeAttackRange(target)) {
++            this.unreachableChecks = 0;
++        } else {
++            this.unreachableChecks++;
++            this.ticksUntilNextPathCheck = (Math.min(this.unreachableChecks, 4) + 1) * 20;
++        }
++    }
++
+     public static class SpearUseState {
+         private int engageTime = -1;
+         private int fleeingTime = -1;
