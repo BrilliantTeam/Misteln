@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: RICE0707 <master.end.9377@gmail.com>
+Date: Sat, 28 Nov 2026 17:03:18 +0800
+Subject: [PATCH] Throttle spear use goal path recalculation
+
+
+diff --git a/net/minecraft/world/entity/ai/goal/SpearUseGoal.java b/net/minecraft/world/entity/ai/goal/SpearUseGoal.java
+index 1d828b3561ec06bdc94fe1e9c0a431f0a0e2d196..f178eac72358547ef1f7fb2f1343aa89a1ee7468 100644
+--- a/net/minecraft/world/entity/ai/goal/SpearUseGoal.java
++++ b/net/minecraft/world/entity/ai/goal/SpearUseGoal.java
+@@ -25,6 +25,10 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+     private final double speedModifierWhenRepositioning;
+     private final float approachDistanceSq;
+     private final float targetInRangeRadiusSq;
++    private int ticksUntilNextPathRecalculation;
++    private double pathedTargetX;
++    private double pathedTargetY;
++    private double pathedTargetZ;
+ 
+     public SpearUseGoal(
+         final T mob,
+@@ -67,6 +71,10 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+         super.start();
+         this.mob.setAggressive(true);
+         this.state = new SpearUseGoal.SpearUseState();
++        this.ticksUntilNextPathRecalculation = 0;
++        this.pathedTargetX = 0.0;
++        this.pathedTargetY = 0.0;
++        this.pathedTargetZ = 0.0;
+     }
+ 
+     @Override
+@@ -92,9 +100,10 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+             int mountDistance = this.mob.isPassenger() ? 2 : 0;
+             this.mob.lookAt(target, 30.0F, 30.0F);
+             this.mob.getLookControl().setLookAt(target, 30.0F, 30.0F);
++            this.ticksUntilNextPathRecalculation = Math.max(this.ticksUntilNextPathRecalculation - 1, 0);
+             if (this.state.notEngagedYet()) {
+                 if (targetDistSqr > this.approachDistanceSq) {
+-                    this.mob.getNavigation().moveTo(target, speedModifier * this.speedModifierWhenRepositioning);
++                    this.moveToTarget(target, targetDistSqr, speedModifier * this.speedModifierWhenRepositioning, false);
+                     return;
+                 }
+ 
+@@ -125,7 +134,7 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+                         this.state.awayPos = null;
+                     }
+                 } else {
+-                    this.mob.getNavigation().moveTo(target, speedModifier * this.speedModifierWhenCharging);
++                    this.moveToTarget(target, targetDistSqr, speedModifier * this.speedModifierWhenCharging, this.mob.getNavigation().isDone());
+                     if (targetDistSqr < this.targetInRangeRadiusSq || this.mob.getNavigation().isDone()) {
+                         double distance = Math.sqrt(targetDistSqr);
+                         this.state.awayPos = LandRandomPos.getPosAway(
+@@ -137,6 +146,35 @@ public class SpearUseGoal<T extends Monster> extends Goal {
+         }
+     }
+ 
++    private void moveToTarget(final LivingEntity target, final double targetDistSqr, final double speedModifier, final boolean force) {
++        if (!force && (
++            this.ticksUntilNextPathRecalculation > 0
++                || !(
++                    this.pathedTargetX == 0.0 && this.pathedTargetY == 0.0 && this.pathedTargetZ == 0.0
++                        || target.distanceToSqr(this.pathedTargetX, this.pathedTargetY, this.pathedTargetZ) >= 1.0
++                        || this.mob.getRandom().nextFloat() < 0.05F
++                )
++        )) {
++            return;
++        }
++
++        this.pathedTargetX = target.getX();
++        this.pathedTargetY = target.getY();
++        this.pathedTargetZ = target.getZ();
++        this.ticksUntilNextPathRecalculation = 4 + this.mob.getRandom().nextInt(7);
++        if (targetDistSqr > 1024.0) {
++            this.ticksUntilNextPathRecalculation += 10;
++        } else if (targetDistSqr > 256.0) {
++            this.ticksUntilNextPathRecalculation += 5;
++        }
++
++        if (!this.mob.getNavigation().moveTo(target, speedModifier)) {
++            this.ticksUntilNextPathRecalculation += 15;
++        }
++
++        this.ticksUntilNextPathRecalculation = this.adjustedTickDelay(this.ticksUntilNextPathRecalculation);
++    }
++
+     public static class SpearUseState {
+         private int engageTime = -1;
+         private int fleeingTime = -1;
