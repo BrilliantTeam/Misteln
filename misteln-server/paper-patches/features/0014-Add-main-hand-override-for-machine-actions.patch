@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: RICE0707 <master.end.9377@gmail.com>
+Date: Sun, 6 Dec 2026 09:16:27 +0800
+Subject: [PATCH] Add main hand override for machine actions
+
+
+diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+index 3939f82b8de3d1d33883c83894fb5b4bee4b8fe3..0b145b22a3a69960f9bcb807c7e2a7a24ac53eb5 100644
+--- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
+@@ -3312,6 +3312,13 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+     }
+     // Paper end
+ 
++    @Override
++    public org.bukkit.inventory.ItemStack runWithMainHand(final org.bukkit.inventory.ItemStack item, final Runnable action) {
++        Preconditions.checkArgument(item != null, "item cannot be null");
++        Preconditions.checkArgument(action != null, "action cannot be null");
++        return CraftItemStack.asBukkitCopy(this.getHandle().getInventory().runWithMainHand(CraftItemStack.asNMSCopy(item), action));
++    }
++
+     public Player.Spigot spigot() {
+         return this.spigot;
+     }
+diff --git a/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java b/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
+index e0fd81b297b1b9d8313edfdbc612adb85d6f5d2f..cbf1988349157c98dc89bebfc46d990b7c4ee41b 100644
+--- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
++++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftInventoryPlayer.java
+@@ -35,6 +35,10 @@ public class CraftInventoryPlayer extends CraftInventory implements org.bukkit.i
+ 
+     @Override
+     public void setItemInMainHand(ItemStack item) {
++        if (this.getInventory().hasMainHandOverride()) {
++            this.getInventory().setSelectedItem(CraftItemStack.asNMSCopy(item));
++            return;
++        }
+         this.setItem(this.getHeldItemSlot(), item);
+     }
+ 
