@@ -60,10 +60,10 @@ index 582d8d62026876e25cfbe723ead7309da1bb25ab..e3830365ec49c77a325a78edba4cb348
              DedicatedServer.LOGGER.error("Unable to load server configuration", e);
              return false;
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index e29a6cc8778056c8beb380ed2626e49650c24872..ba96636eeb0466af5295886eec7f51393b7bd2da 100644
+index 23fc534bd1ba968c1a84c244b89a80276c3a914b..9125dbb4fffdf43da08a5f2eac403ab44ff41a80 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -923,6 +923,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -925,6 +925,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              this.entityTickList
                  .forEach(
                      entity -> {

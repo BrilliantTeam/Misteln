@@ -30,10 +30,10 @@ index f743902c9c2e040b58f6b071ccc853880248e9a2..dd2ff4842ccc32064409adbd53b6b292
      public final int queryPort = this.get("query.port", 25565);
      public final boolean enableRcon = this.get("enable-rcon", false);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 8522ad216851157a2f5dd292ab0534a9b5ba0a7a..d7fc60e1e4773283d4921d286a5f1ecbc26f6e6b 100644
+index d785c6332800c1a9744094cbe60e69a32837de1a..23fc534bd1ba968c1a84c244b89a80276c3a914b 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -635,7 +635,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -637,7 +637,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
          savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
          savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
