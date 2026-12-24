@@ -1,0 +1,840 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: RICE0707 <master.end.9377@gmail.com>
+Date: Thu, 24 Dec 2026 13:55:05 +0800
+Subject: [PATCH] Port Paper fixes missing from the Purpur base
+
+Ported from https://github.com/PaperMC/Paper/compare/9f4248b5f7...926868276
+Remove once Purpur updates to a Paper version that includes them
+
+diff --git a/ca/spottedleaf/moonrise/paper/PaperHooks.java b/ca/spottedleaf/moonrise/paper/PaperHooks.java
+index 121ce8bba3cd654427135e5f44cc75c8ea7c62ba..0db387ef4b739193c5f970c1a17e3a0ed5165e15 100644
+--- a/ca/spottedleaf/moonrise/paper/PaperHooks.java
++++ b/ca/spottedleaf/moonrise/paper/PaperHooks.java
+@@ -215,7 +215,7 @@ public final class PaperHooks extends BaseChunkSystemHooks implements PlatformHo
+ 
+     @Override
+     public int configMaxAutoSavePerTick(final ServerLevel world) {
+-        return world.paperConfig().chunks.maxAutoSaveChunksPerTick;
++        return world.paperConfig().chunks.autoSaveInterval > 0 ? world.paperConfig().chunks.maxAutoSaveChunksPerTick : 0;
+     }
+ 
+     @Override
+diff --git a/net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java b/net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java
+index d101df9a5dd6907e7d21ddb7564791e2ae87f421..33928c32c1444dc25c48f5e87572e52c142b7fd5 100644
+--- a/net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java
+@@ -28,12 +28,9 @@ public class InsertIntoContainerDispenseBehavior implements DispenseBehavior {
+             // CraftBukkit start - Fire event when pushing items into other inventories
+             org.bukkit.inventory.ItemStack originalItemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed.copyWithCount(1));
+ 
+-            final org.bukkit.inventory.Inventory destinationInventory = switch (into) {
+-                case final net.minecraft.world.CompoundContainer compoundContainer -> new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
+-                default -> into.getOwner().getInventory();
+-            };
++            final org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(into); // don't create snapshots
+ 
+-            final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(source.blockEntity().getOwner().getInventory(), originalItemStack, destinationInventory, true);
++            final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(source.blockEntity()), originalItemStack, destinationInventory, true);
+             if (!event.callEvent()) {
+                 return DispenseResult.stoppingFailure();
+             }
+diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
+index 3129abd4808b13bd464f7a0c78ac334b87c159f9..4b2abcb6ed81111a61eb79d9c762a045e6f85333 100644
+--- a/net/minecraft/network/Connection.java
++++ b/net/minecraft/network/Connection.java
+@@ -194,7 +194,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+                     if (player != null) player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.TIMED_OUT; // Paper - Add API for quit reason
+                     this.disconnect(Component.translatable("disconnect.timeout"));
+                 } else {
+-                    Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + cause);
++                    Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + org.apache.commons.lang3.StringUtils.abbreviate(cause.toString(), 512)); // Paper - limit length
+                     PacketListener listener = this.packetListener;
+                     DisconnectionDetails details;
+                     if (listener != null) {
+diff --git a/net/minecraft/network/chat/contents/TranslatableContents.java b/net/minecraft/network/chat/contents/TranslatableContents.java
+index 1c55df5ff8056113f0e139134c2e4633c8ea4eda..ce9f319254483ae7aa763aa119d6fa66abfcb1da 100644
+--- a/net/minecraft/network/chat/contents/TranslatableContents.java
++++ b/net/minecraft/network/chat/contents/TranslatableContents.java
+@@ -186,6 +186,7 @@ public class TranslatableContents implements ComponentContents {
+     }
+ 
+     private <T> Optional<T> visitUnbounded(final TranslatableContentConsumer<T> output) {
++        output.enterNested(); // Make sure to count empty contents
+         // Paper end - Count visited parts
+         this.decompose();
+         int decomposedPartsSize = this.decomposedParts.size();
+@@ -206,11 +207,21 @@ public class TranslatableContents implements ComponentContents {
+ 
+         private final FormattedText.ContentConsumer<T> visitor;
+         private int visited;
++        private int nested;
+ 
+         private TranslatableContentConsumer(final FormattedText.ContentConsumer<T> visitor) {
+             this.visitor = visitor;
+         }
+ 
++        private void enterNested() {
++            if (this.nested++ > 256) {
++                throw NESTED_TOO_LONG;
++            }
++            if (this.visitor instanceof TranslatableContentConsumer<T> parent) {
++                parent.enterNested();
++            }
++        }
++
+         @Override
+         public Optional<T> accept(final String asString) {
+             if (this.visited++ > 32) {
+diff --git a/net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java b/net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java
+index 1879ed63e5bf1d39756e69b1943a72c0769fcfe7..349667dc625e1c00a0d9cdd643c4eefd2fe42004 100644
+--- a/net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java
+@@ -36,6 +36,18 @@ public class ClientboundContainerSetSlotPacket implements Packet<ClientGamePacke
+         ItemStack.OPTIONAL_STREAM_CODEC.encode(output, this.itemStack);
+     }
+ 
++    // Paper start - Handle large packets disconnecting client
++    @Override
++    public boolean hasLargePacketFallback() {
++        return true;
++    }
++
++    @Override
++    public boolean packetTooLarge(final net.minecraft.network.Connection manager) {
++        return io.papermc.paper.util.sanitizer.OversizedItemComponentSanitizer.resendWithoutContents(manager, this.itemStack, item -> new ClientboundContainerSetSlotPacket(this.containerId, this.stateId, this.slot, item));
++    }
++    // Paper end - Handle large packets disconnecting client
++
+     @Override
+     public PacketType<ClientboundContainerSetSlotPacket> type() {
+         return GamePacketTypes.CLIENTBOUND_CONTAINER_SET_SLOT;
+diff --git a/net/minecraft/network/protocol/game/ClientboundSetCursorItemPacket.java b/net/minecraft/network/protocol/game/ClientboundSetCursorItemPacket.java
+index eee8b65218eb0049c84135efb94dc57754471e84..3b5447aa9e3ef8345a56447e773818c6d28f9e42 100644
+--- a/net/minecraft/network/protocol/game/ClientboundSetCursorItemPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundSetCursorItemPacket.java
+@@ -11,6 +11,18 @@ public record ClientboundSetCursorItemPacket(ItemStack contents) implements Pack
+         ItemStack.OPTIONAL_STREAM_CODEC, ClientboundSetCursorItemPacket::contents, ClientboundSetCursorItemPacket::new
+     );
+ 
++    // Paper start - Handle large packets disconnecting client
++    @Override
++    public boolean hasLargePacketFallback() {
++        return true;
++    }
++
++    @Override
++    public boolean packetTooLarge(final net.minecraft.network.Connection manager) {
++        return io.papermc.paper.util.sanitizer.OversizedItemComponentSanitizer.resendWithoutContents(manager, this.contents, ClientboundSetCursorItemPacket::new);
++    }
++    // Paper end - Handle large packets disconnecting client
++
+     @Override
+     public PacketType<ClientboundSetCursorItemPacket> type() {
+         return GamePacketTypes.CLIENTBOUND_SET_CURSOR_ITEM;
+diff --git a/net/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket.java b/net/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket.java
+index 9af3df39557386915525dd2645f139e1d0dfb40a..960bf26d680cfcf6804201cccc2f8228a2cced43 100644
+--- a/net/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundSetPlayerInventoryPacket.java
+@@ -16,6 +16,18 @@ public record ClientboundSetPlayerInventoryPacket(int slot, ItemStack contents)
+         ClientboundSetPlayerInventoryPacket::new
+     );
+ 
++    // Paper start - Handle large packets disconnecting client
++    @Override
++    public boolean hasLargePacketFallback() {
++        return true;
++    }
++
++    @Override
++    public boolean packetTooLarge(final net.minecraft.network.Connection manager) {
++        return io.papermc.paper.util.sanitizer.OversizedItemComponentSanitizer.resendWithoutContents(manager, this.contents, item -> new ClientboundSetPlayerInventoryPacket(this.slot, item));
++    }
++    // Paper end - Handle large packets disconnecting client
++
+     @Override
+     public PacketType<ClientboundSetPlayerInventoryPacket> type() {
+         return GamePacketTypes.CLIENTBOUND_SET_PLAYER_INVENTORY;
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 4127ac0e571fcbff4f4db07c0eaed216f7d169e3..798e7cda31129c37a212049d64a232358f479856 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -304,6 +304,19 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+                 }
+             );
+ 
++        // Paper start - Cache large components separately, so that small ones don't evict them
++        private static final Set<net.minecraft.core.component.DataComponentType<?>> LARGE_COMPONENTS = Set.of(
++            DataComponents.CONTAINER, DataComponents.BUNDLE_CONTENTS, DataComponents.CHARGED_PROJECTILES,
++            DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.WRITTEN_BOOK_CONTENT,
++            DataComponents.BLOCK_ENTITY_DATA, DataComponents.ENTITY_DATA, DataComponents.CUSTOM_DATA
++        );
++        private final LoadingCache<TypedDataComponent<?>, Integer> largeCache = CacheBuilder.newBuilder().maximumSize(256L).build(CacheLoader.from(this.cache::getUnchecked));
++
++        private Integer hash(final TypedDataComponent<?> component) {
++            return (LARGE_COMPONENTS.contains(component.type()) ? this.largeCache : this.cache).getUnchecked(component);
++        }
++        // Paper end - Cache large components separately, so that small ones don't evict them
++
+         @Override
+         public void sendInitialData(final AbstractContainerMenu container, final List<ItemStack> slotItems, final ItemStack carriedItem, final int[] dataSlots) {
+             ServerPlayer.this.connection
+@@ -342,7 +355,7 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+ 
+         @Override
+         public RemoteSlot createSlot() {
+-            return new RemoteSlot.Synchronized(this.cache::getUnchecked);
++            return new RemoteSlot.Synchronized(this::hash); // Paper - Cache large components separately, so that small ones don't evict them
+         }
+     };
+     private final ContainerListener containerListener = new ContainerListener() {
+diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+index bf28f631a4e3fe0f2eaa12d7434fe4322b5e7d8a..b33eb84d9f6cb99db07b1cda17c42b68d468f9d3 100644
+--- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
+@@ -106,9 +106,16 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+         }
+     }
+ 
++    // Paper start - ignore queued packets after a kick
++    @Override
++    public boolean shouldHandleMessage(final Packet<?> packet) {
++        return ServerCommonPacketListener.super.shouldHandleMessage(packet) && !this.connection.handleConnectionDisconnectOnNextTick;
++    }
++    // Paper end - ignore queued packets after a kick
++
+     @Override
+     public void onPacketError(final Packet<?> packet, final Exception e) throws ReportedException {
+-        LOGGER.error("Failed to handle packet {}, suppressing error", packet, e);
++        LOGGER.error("Failed to handle packet {}, suppressing error", packet.type(), e); // Paper
+         this.server.reportPacketHandlingException(e, packet.type());
+         this.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
+     }
+@@ -145,10 +152,8 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+         for (java.util.Iterator<io.papermc.paper.util.KeepAlive.PendingKeepAlive> itr = this.keepAlive.pendingKeepAlives.iterator(); itr.hasNext();) {
+             io.papermc.paper.util.KeepAlive.PendingKeepAlive ka = itr.next();
+             if (ka.challengeId() == packet.getId()) {
++                // Clients may reply out of order (vanilla defers replies while frozen); not sampled, older pending challenges keep their deadline
+                 itr.remove();
+-
+-                LOGGER.info("Disconnecting {} for sending keepalive response ({}) out-of-order!", this.playerProfile().name(), packet.getId());
+-                this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
+                 return;
+             }
+         }
+@@ -294,7 +299,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+     @Override
+     public void handleCookieResponse(final ServerboundCookieResponsePacket packet) {
+         if (this.paperConnection().handleCookieResponse(packet)) return; // Paper
+-        this.disconnect(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause
++        this.disconnectAsync(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause; don't block the event loop on main
+     }
+ 
+     protected void keepConnectionAlive() {
+diff --git a/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java b/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+index af9063b10ddf8ab28c06c77d300ab055fc643dff..f775139fcb1058a1f5f8adc4556f25fda2a37367 100644
+--- a/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerConfigurationPacketListenerImpl.java
+@@ -180,7 +180,7 @@ public class ServerConfigurationPacketListenerImpl extends ServerCommonPacketLis
+     @Override
+     public void handleSelectKnownPacks(final ServerboundSelectKnownPacks packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
+-        if (this.synchronizeRegistriesTask == null) {
++        if (this.synchronizeRegistriesTask == null || this.currentTask != this.synchronizeRegistriesTask) {  // Paper - validate before sending
+             throw new IllegalStateException("Unexpected response from client: received pack selection, but no negotiation ongoing");
+         }
+ 
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index db135f4bbf7595343e20064b11e19beac51c884b..f61c29e7edd7dbb1f42e9735bb1b9ab5800f50bd 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -610,11 +610,12 @@ public class ServerGamePacketListenerImpl
+                 double currDeltaX = targetX - oldX;
+                 double currDeltaY = targetY - oldY;
+                 double currDeltaZ = targetZ - oldZ;
+-                movedDist = Math.max(movedDist, (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1);
++                double singleMoveDist = (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1;
+                 double otherFieldX = targetX - this.vehicleLastGoodX;
+                 double otherFieldY = targetY - this.vehicleLastGoodY;
+                 double otherFieldZ = targetZ - this.vehicleLastGoodZ;
+-                movedDist = Math.max(movedDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++                singleMoveDist = Math.max(singleMoveDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++                movedDist = Math.max(movedDist, singleMoveDist);
+                 // Paper end - fix large move vectors killing the server
+ 
+                 this.allowedPlayerTicks += (System.currentTimeMillis() / 50) - this.lastTick;
+@@ -650,7 +651,9 @@ public class ServerGamePacketListenerImpl
+                     return;
+                 }
+                 // Paper end - Prevent moving into unloaded chunks
+-                if (movedDist - expectedDist > Math.max(100.0, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * (float) i * speed)) && !this.isSingleplayerOwner()) {
++                if ((movedDist - expectedDist > Math.max(100.0, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * (float) i * speed))
++                    || singleMoveDist - expectedDist > Math.max(100.0, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * Math.min(i, 5) * speed))) // Paper - don't scale single moves with saved up packets
++                    && !this.isSingleplayerOwner()) {
+                     // CraftBukkit end
+                     LOGGER.warn(
+                         "{} (vehicle of {}) moved too quickly! {},{},{}", vehicle.getPlainTextName(), this.player.getPlainTextName(), xDist, yDist, zDist
+@@ -1599,11 +1602,12 @@ public class ServerGamePacketListenerImpl
+             double currDeltaX = targetX - start.x();
+             double currDeltaY = targetY - start.y();
+             double currDeltaZ = targetZ - start.z();
+-            movedDist = Math.max(movedDist, (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1);
++            double singleMoveDist = (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1;
+             double otherFieldX = targetX - this.lastGoodX;
+             double otherFieldY = targetY - this.lastGoodY;
+             double otherFieldZ = targetZ - this.lastGoodZ;
+-            movedDist = Math.max(movedDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++            singleMoveDist = Math.max(singleMoveDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++            movedDist = Math.max(movedDist, singleMoveDist);
+             // Paper end - fix large move vectors killing the server
+             if (this.player.isSleeping()) {
+                 if (movedDist > 1.0) {
+@@ -1652,7 +1656,8 @@ public class ServerGamePacketListenerImpl
+ 
+                     if (this.shouldCheckPlayerMovement(isFallFlying)) {
+                         float metersPerTick = isFallFlying ? 300.0F : 100.0F;
+-                        if (movedDist - expectedDist > Math.max(metersPerTick, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * (float) deltaPackets * speed))) { // CraftBukkit - moved to quickly multiplier
++                        if (movedDist - expectedDist > Math.max(metersPerTick, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * (float) deltaPackets * speed)) // CraftBukkit - moved to quickly multiplier
++                            || singleMoveDist - expectedDist > Math.max(metersPerTick, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * Math.min(deltaPackets, 5) * speed))) { // Paper - don't scale single moves with saved up packets
+                             // Paper start - Add fail move event
+                             io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
+                                 targetX, targetY, targetZ, targetYRot, targetXRot, true);
+diff --git a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+index b53d40e911514f2ff2167cdf74a9d8a7c7560df2..dada05133ef7bc97b405137c7777eaa017498091 100644
+--- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
+@@ -486,6 +486,7 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
+ 
+     @Override
+     public void handleLoginAcknowledgement(final ServerboundLoginAcknowledgedPacket packet) {
++        Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet"); // Paper - validate before handing off to main
+         if (!hasAppliedCompression.getAndSet(true)) this.applyConnectionOptions(this.loginFinishedPacketEnableOptions()); // Paper - only configure compression once but prior to main thread handoff
+         net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor()); // CraftBukkit
+         Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet");
+@@ -533,7 +534,8 @@ public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener,
+     // Paper start - mark as packet processor
+     @Override
+     public void onPacketError(final net.minecraft.network.protocol.Packet<?> packet, final Exception e) throws net.minecraft.ReportedException {
+-        this.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
++        LOGGER.error("Failed to handle packet {}, suppressing error", packet.type(), e);
++        this.disconnectAsync(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON); // Don't block main on the event loop
+     }
+     // Paper end - mark as packet processor
+ 
+diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
+index 4187db997471ca9089d92a07fde45869d7141590..1dad306c8744c95d09ccc07f9cd4c5616d69e562 100644
+--- a/net/minecraft/server/players/PlayerList.java
++++ b/net/minecraft/server/players/PlayerList.java
+@@ -454,7 +454,7 @@ public abstract class PlayerList {
+         // Paper start - Configurable player collision; Remove from collideRule team if needed
+         if (this.collideRuleTeamName != null) {
+             final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
+-            final PlayerTeam team = scoreBoard.getPlayersTeam(this.collideRuleTeamName);
++            final PlayerTeam team = scoreBoard.getPlayerTeam(this.collideRuleTeamName);
+             if (player.getTeam() == team && team != null) {
+                 scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
+             }
+@@ -1141,7 +1141,7 @@ public abstract class PlayerList {
+         // Paper start - Configurable player collision; Remove collideRule team if it exists
+         if (this.collideRuleTeamName != null) {
+             final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
+-            final PlayerTeam team = scoreboard.getPlayersTeam(this.collideRuleTeamName);
++            final PlayerTeam team = scoreboard.getPlayerTeam(this.collideRuleTeamName);
+             if (team != null) scoreboard.removePlayerTeam(team);
+         }
+         // Paper end - Configurable player collision
+diff --git a/net/minecraft/util/ProblemReporter.java b/net/minecraft/util/ProblemReporter.java
+index 5f23953b4d59d309197018c5b69fee7b2a750a6b..d56babf609737e2c00dc8be6482de93c1cf65190 100644
+--- a/net/minecraft/util/ProblemReporter.java
++++ b/net/minecraft/util/ProblemReporter.java
+@@ -314,7 +314,7 @@ public interface ProblemReporter {
+         @Override
+         public void close() {
+             if (this.hasAnyProblems()) {
+-                this.logger.warn("[{}] Serialization errors:\n{}", this.logger.getName(), this.getTreeReport());
++                this.logger.warn("[{}] Serialization errors:\n{}", this.logger.getName(), org.apache.commons.lang3.StringUtils.abbreviate(this.getTreeReport(), 4096)); // Paper - limit length
+             }
+         }
+     }
+diff --git a/net/minecraft/world/item/crafting/RecipeManager.java b/net/minecraft/world/item/crafting/RecipeManager.java
+index d9ac0c84285c96df934d8649ea659ab11925cb9a..52d8b5df16b0619f9b6f1c52c77cdb2c49ddf2d0 100644
+--- a/net/minecraft/world/item/crafting/RecipeManager.java
++++ b/net/minecraft/world/item/crafting/RecipeManager.java
+@@ -205,14 +205,26 @@ public class RecipeManager implements RecipeAccess {
+     public static <I extends RecipeInput, T extends Recipe<I>> RecipeManager.CachedCheck<I, T> createCheck(final RecipeType<T> type) {
+         return new RecipeManager.CachedCheck<I, T>() {
+             private @Nullable ResourceKey<Recipe<?>> lastRecipe;
++            // Paper start - track last input for correct cache invalidation
++            private @Nullable I lastInput;
++            public boolean recipeInputEqual(final I first, final I second) {
++                if (first == null) return second == null;
++                if (first.size() != second.size()) return false;
++                for (int slot = 0; slot < first.size(); slot++) {
++                    if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(first.getItem(slot), second.getItem(slot))) return false;
++                }
++                return true;
++            }
++            // Paper end - track last input for correct cache invalidation
+ 
+             @Override
+             public Optional<RecipeHolder<T>> getRecipeFor(final I input, final ServerLevel level) {
+                 RecipeManager recipeManager = level.recipeAccess();
+-                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, this.lastRecipe);
++                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, recipeInputEqual(this.lastInput, input) ? this.lastRecipe : null); // Paper - only provide cached recipe if cache key matches
+                 if (result.isPresent()) {
+                     RecipeHolder<T> unpackedResult = result.get();
+                     this.lastRecipe = unpackedResult.id();
++                    this.lastInput = input; // Paper - track last input for correct cache invalidation
+                     return Optional.of(unpackedResult);
+                 } else {
+                     return Optional.empty();
+diff --git a/net/minecraft/world/level/BlockGetter.java b/net/minecraft/world/level/BlockGetter.java
+index 2339fdafca6287ecf5f1cca77cc1d9a6c60d2bad..1a6b7566b74f94ae08eb79ddd85316c35554d07f 100644
+--- a/net/minecraft/world/level/BlockGetter.java
++++ b/net/minecraft/world/level/BlockGetter.java
+@@ -173,9 +173,9 @@ public interface BlockGetter extends LevelHeightAccessor {
+         int signX = Mth.sign(dx);
+         int signY = Mth.sign(dy);
+         int signZ = Mth.sign(dz);
+-        double tDeltaX = signX == 0 ? Double.MAX_VALUE : signX / dx;
+-        double tDeltaY = signY == 0 ? Double.MAX_VALUE : signY / dy;
+-        double tDeltaZ = signZ == 0 ? Double.MAX_VALUE : signZ / dz;
++        double tDeltaX = signX == 0 ? Double.MAX_VALUE : Math.min(signX / dx, Double.MAX_VALUE); // Paper - prevent infinity
++        double tDeltaY = signY == 0 ? Double.MAX_VALUE : Math.min(signY / dy, Double.MAX_VALUE); // Paper - prevent infinity
++        double tDeltaZ = signZ == 0 ? Double.MAX_VALUE : Math.min(signZ / dz, Double.MAX_VALUE); // Paper - prevent infinity
+         double tX = tDeltaX * (signX > 0 ? 1.0 - Mth.frac(fromX) : Mth.frac(fromX));
+         double tY = tDeltaY * (signY > 0 ? 1.0 - Mth.frac(fromY) : Mth.frac(fromY));
+         double tZ = tDeltaZ * (signZ > 0 ? 1.0 - Mth.frac(fromZ) : Mth.frac(fromZ));
+diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
+index cf9b0a21072963ae698c8bf37de8aa6123aadfa6..fc589b6abf17237a2e1c73420c71ade96d3ad236 100644
+--- a/net/minecraft/world/level/Level.java
++++ b/net/minecraft/world/level/Level.java
+@@ -440,9 +440,9 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+         final int dy = (int)dyDouble;
+         final int dz = (int)dzDouble;
+ 
+-        final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : dxDouble / diffX;
+-        final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : dyDouble / diffY;
+-        final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : dzDouble / diffZ;
++        final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : Math.min(dxDouble / diffX, Double.MAX_VALUE); // prevent infinity
++        final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : Math.min(dyDouble / diffY, Double.MAX_VALUE); // prevent infinity
++        final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : Math.min(dzDouble / diffZ, Double.MAX_VALUE); // prevent infinity
+ 
+         double normalizedCurrX = normalizedDiffX * (diffX > 0.0 ? (1.0 - Mth.frac(fromXAdj)) : Mth.frac(fromXAdj));
+         double normalizedCurrY = normalizedDiffY * (diffY > 0.0 ? (1.0 - Mth.frac(fromYAdj)) : Mth.frac(fromYAdj));
+@@ -468,7 +468,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+ 
+             if ((chunkDiff | chunkYDiff) != 0) {
+                 if (chunkDiff != 0) {
+-                    lastChunk = level.getChunk(newChunkX, newChunkZ).getSections();
++                    // Prevent raytrace from loading chunks
++                    final LevelChunk chunk = level.getChunkIfLoaded(newChunkX, newChunkZ);
++                    if (chunk == null) {
++                        return miss(clipContext);
++                    }
++                    lastChunk = chunk.getSections();
+                 }
+                 final int sectionY = newChunkY - minSection;
+                 lastSection = sectionY >= 0 && sectionY < lastChunk.length ? lastChunk[sectionY].getStates() : null;
+@@ -1547,8 +1552,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+ 
+         int tickedEntities = 0; // Paper - rewrite chunk system
+         // Paper start - Fix MC-117075 use removeAll
+-        final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<@Nullable TickingBlockEntity> toRemove = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+-        toRemove.add(null);
++        final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<TickingBlockEntity> toRemove = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
+         for (int tickerIndex = 0; tickerIndex < this.blockEntityTickers.size(); tickerIndex++) {
+             final TickingBlockEntity ticker = this.blockEntityTickers.get(tickerIndex);
+         // Paper end - Fix MC-117075 use removeAll
+@@ -1564,7 +1568,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+             }
+         }
+ 
+-        this.blockEntityTickers.removeAll(toRemove); // Paper - Fix MC-117075 use removeAll
++        // Paper start - Fix MC-117075 use removeAll
++        if (!toRemove.isEmpty()) {
++            this.blockEntityTickers.removeAll(toRemove);
++        }
++        // Paper end - Fix MC-117075 use removeAll
+         this.tickingBlockEntities = false;
+     }
+ 
+diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
+index 3a0fe9062281db0447eb4dfc95c7abe1c0ea9b95..2d5d27c5e8ae1d25a28f24f52d09313af30b0681 100644
+--- a/net/minecraft/world/level/ServerExplosion.java
++++ b/net/minecraft/world/level/ServerExplosion.java
+@@ -172,9 +172,9 @@ public class ServerExplosion implements Explosion {
+         final int dy = (int)dyDouble;
+         final int dz = (int)dzDouble;
+ 
+-        final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : dxDouble / diffX;
+-        final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : dyDouble / diffY;
+-        final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : dzDouble / diffZ;
++        final double normalizedDiffX = diffX == 0.0 ? Double.MAX_VALUE : Math.min(dxDouble / diffX, Double.MAX_VALUE); // prevent infinity
++        final double normalizedDiffY = diffY == 0.0 ? Double.MAX_VALUE : Math.min(dyDouble / diffY, Double.MAX_VALUE); // prevent infinity
++        final double normalizedDiffZ = diffZ == 0.0 ? Double.MAX_VALUE : Math.min(dzDouble / diffZ, Double.MAX_VALUE); // prevent infinity
+ 
+         double normalizedCurrX = normalizedDiffX * (diffX > 0.0 ? (1.0 - Mth.frac(fromXAdj)) : Mth.frac(fromXAdj));
+         double normalizedCurrY = normalizedDiffY * (diffY > 0.0 ? (1.0 - Mth.frac(fromYAdj)) : Mth.frac(fromYAdj));
+diff --git a/net/minecraft/world/level/block/CrafterBlock.java b/net/minecraft/world/level/block/CrafterBlock.java
+index 967783ace64c99d27c3bee488be19008b3d897fa..bb3f122e37326b0ed81567b3401a7d5509e58689 100644
+--- a/net/minecraft/world/level/block/CrafterBlock.java
++++ b/net/minecraft/world/level/block/CrafterBlock.java
+@@ -200,15 +200,9 @@ public class CrafterBlock extends BaseEntityBlock {
+             // CraftBukkit start - InventoryMoveItemEvent
+             org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(remaining);
+ 
+-            org.bukkit.inventory.Inventory destinationInventory;
+-            // Have to special case large chests as they work oddly
+-            if (into instanceof net.minecraft.world.CompoundContainer compoundContainer) {
+-                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
+-            } else {
+-                destinationInventory = into.getOwner().getInventory();
+-            }
++            org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(into); // don't create snapshots
+ 
+-            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(blockEntity), oitemstack, destinationInventory, true);
+             level.getCraftServer().getPluginManager().callEvent(event);
+             remaining = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
+             while (!remaining.isEmpty()) {
+@@ -228,15 +222,9 @@ public class CrafterBlock extends BaseEntityBlock {
+             // CraftBukkit start - InventoryMoveItemEvent
+             org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(remaining);
+ 
+-            org.bukkit.inventory.Inventory destinationInventory;
+-            // Have to special case large chests as they work oddly
+-            if (into instanceof net.minecraft.world.CompoundContainer compoundContainer) {
+-                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
+-            } else {
+-                destinationInventory = into.getOwner().getInventory();
+-            }
++            org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(into); // don't create snapshots
+ 
+-            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(blockEntity), oitemstack, destinationInventory, true);
+             level.getCraftServer().getPluginManager().callEvent(event);
+             remaining = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
+             while (!remaining.isEmpty()) {
+diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
+index c094f53b72811eb20873944a5cedeb1ab24337ee..d36b87057a23063ad8634299619986e90c702cdd 100644
+--- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
++++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
+@@ -437,7 +437,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+         return (disallowedSlots & (1L << slot)) != 0;
+     }
+ 
+-    private static org.bukkit.inventory.Inventory getInventory(final Container container) {
++    public static org.bukkit.inventory.Inventory getInventory(final Container container) {
+         final org.bukkit.inventory.Inventory sourceInventory;
+         if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
+             // Have to special-case large chests as they work oddly
+diff --git a/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java b/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
+index 7e019ed9434322fe278b57e375f6bfbfd2a1106e..7db70d259deb4ae3e91b7924ef18c1836194669e 100644
+--- a/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
++++ b/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
+@@ -58,28 +58,37 @@ public class ChunkTerrainBuilder {
+         this.surfaceExtensions = randomState.materialSystem().surfaceExtensions();
+     }
+ 
+-    public void fillChunk(final ChunkAccess chunk, final NoiseChunk noiseChunk, final @Nullable CarvingMask carvingMask) {
++    // Paper start - custom chunk generator support
++    public void fillChunk(final ChunkAccess chunk, final NoiseChunk noiseChunk, final @Nullable CarvingMask carvingMask
++        , final net.minecraft.server.level.ServerLevel serverLevel
++        , final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator
++    ) {
++        final boolean generateSurface = customGenerator == null || customGenerator.shouldGenerateSurface(chunk);
++        final boolean generateNoise = customGenerator == null || customGenerator.shouldGenerateNoise(chunk);
++        final BlockState noiseFallbackBlockState = customGenerator == null ? null : customGenerator.getLegacyDefaultNoiseBlockState();
++    // Paper end - custom chunk generator support
+         DensityVolume volume = noiseChunk.volume();
+ 
+         for (LevelChunkSection section : chunk.getSections()) {
+             section.acquire();
+         }
+ 
++        final NoiseColumnProvider noiseColumnProvider = noiseColumnProviderFor(chunk, noiseChunk, serverLevel, customGenerator, generateNoise); // Paper - custom chunk generator support
+         try {
+             for (int x = 0; x < volume.sizeX(); x++) {
+                 int blockX = volume.blockX(x);
+ 
+                 for (int z = 0; z < volume.sizeZ(); z++) {
+                     int blockZ = volume.blockZ(z);
+-                    NoiseColumn column = noiseChunk.prepareColumn(x, z);
++                    NoiseColumn column = noiseColumnProvider.prepareColumn(x, z); // Paper - custom chunk generator support
+                     int initialHeight = column.topBlockY() + 1;
+-                    Holder<Biome> surfaceBiome = chunk.getBiome(blockX, initialHeight, blockZ);
++                    Holder<Biome> surfaceBiome = !generateSurface ? SKIP_SURFACE_BIOME : chunk.getBiome(blockX, initialHeight, blockZ); // Paper - custom chunk generator support
+                     if (surfaceBiome.is(Biomes.ERODED_BADLANDS)) {
+                         this.surfaceExtensions.extendErodedBadlands(column, blockX, blockZ);
+                     }
+ 
+                     CarvingMask.Column carvingColumn = carvingMask != null ? carvingMask.getColumn(x, z) : null;
+-                    this.fillColumn(chunk, column, blockX, blockZ, carvingColumn, noiseChunk.aquifer());
++                    this.fillColumn(chunk, column, blockX, blockZ, carvingColumn, noiseChunk.aquifer(), generateSurface, noiseFallbackBlockState); // Paper - custom chunk generator support
+                     if (surfaceBiome.is(Biomes.FROZEN_OCEAN) || surfaceBiome.is(Biomes.DEEP_FROZEN_OCEAN)) {
+                         BlockColumn blockColumn = this.createBlockColumn(chunk, blockX, blockZ, carvingColumn);
+                         this.surfaceExtensions
+@@ -87,6 +96,13 @@ public class ChunkTerrainBuilder {
+                     }
+                 }
+             }
++
++            // Paper start - custom chunk generator support
++            if (customGenerator != null) {
++                customGenerator.buildSurface(chunk);
++                customGenerator.applyCarvers(chunk);
++            }
++            // Paper end - custom chunk generator support
+         } finally {
+             for (LevelChunkSection section : chunk.getSections()) {
+                 section.release();
+@@ -135,6 +151,8 @@ public class ChunkTerrainBuilder {
+         final int blockZ,
+         final CarvingMask.@Nullable Column carvingColumn,
+         final Aquifer aquifer
++        , final boolean generateSurface // Paper - custom chunk generator support
++        , final BlockState noiseFallbackBlockState // Paper - custom chunk generator support
+     ) {
+         BlockPos.MutableBlockPos mutablePos = this.mutablePos.setX(blockX).setZ(blockZ);
+         int localX = SectionPos.sectionRelative(blockX);
+@@ -180,7 +198,7 @@ public class ChunkTerrainBuilder {
+                 if (inReplaceableRange) {
+                     int solidBelowDepth = y - nextCeilingY + 1;
+                     this.ruleContext.updateY(solidAboveDepth, solidBelowDepth, fluidHeight, blockY);
+-                    BlockState block = this.ruleEvaluator.tryApply(blockX, blockY, blockZ);
++                    BlockState block = !generateSurface ? noiseFallbackBlockState : this.ruleEvaluator.tryApply(blockX, blockY, blockZ); // Paper - custom chunk generator support
+                     if (carved && (block == null || !block.is(BlockTags.UNCARVABLE))) {
+                         BlockState aquiferBlock = aquifer.computeSubstance(blockX, blockY, blockZ, 0.0);
+                         if (aquiferBlock == NoiseColumn.AIR) {
+@@ -222,4 +240,143 @@ public class ChunkTerrainBuilder {
+         LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(blockY));
+         section.setBlockState(x, SectionPos.sectionRelative(blockY), z, block, false);
+     }
++
++    // Paper start - custom chunk generator support - support legacy noise generation
++    // Mojang merged noise directly into a per-column generation. The legacy chunk generator however
++    // only knows how to apply noise to an entire chunk.
++    // To resolve this, if we have a custom generator available, we'll instead populate a fake proto chunk with the noise chunk data manually
++    // (if the generate requests it via shouldGenerateNoise), then run the chunk generator over the proto chunk and finally
++    // convert the proto chunks blocks back into noise block states between AIR, the fluids and SOLID for any other block.
++    private static final Holder<Biome> SKIP_SURFACE_BIOME = Holder.direct(null);
++
++    interface NoiseColumnProvider {
++        NoiseColumn prepareColumn(int x, int z);
++    }
++
++    private NoiseColumnProvider noiseColumnProviderFor(
++        final ChunkAccess chunk,
++        final NoiseChunk noiseChunk,
++        final net.minecraft.server.level.ServerLevel serverLevel,
++        final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator,
++        final boolean generateNoise
++    ) {
++        if (customGenerator == null) return noiseChunk::prepareColumn;
++
++        final DensityVolume volume = noiseChunk.volume();
++        final net.minecraft.world.level.chunk.ProtoChunk generatorStorage = new net.minecraft.world.level.chunk.ProtoChunk(
++            chunk.getPos(),
++            net.minecraft.world.level.chunk.UpgradeData.EMPTY,
++            serverLevel,
++            serverLevel.palettedContainerFactory(),
++            null
++        );
++
++        // The generator wants a prefilled noise chunk from mojang.
++        // This concept no longer exists. So instead we just consider all SOLID blocks stone, no matter the dimension as a "good enough" fallback.
++        // We could attempt to parse a default block by dimension, however this is mutable by datapacks.
++        if (generateNoise) {
++            for (int x = 0; x < volume.sizeX(); x++) {
++                final int localX = SectionPos.sectionRelative(volume.blockX(x));
++
++                for (int z = 0; z < volume.sizeZ(); z++) {
++                    final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
++
++                    final NoiseColumn noiseColumn = noiseChunk.prepareColumn(x, z);
++                    for (int y = noiseColumn.topIndexY(); y >= 0; y--) {
++                        final BlockState noiseBlockState = java.util.Objects.requireNonNullElse(noiseColumn.getBlockForIndex(y), customGenerator.getLegacyDefaultNoiseBlockState());
++                        setBlock(
++                            generatorStorage,
++                            localX,
++                            noiseColumn.blockY(y),
++                            localZ,
++                            noiseBlockState
++                        );
++                    }
++                }
++            }
++        }
++
++        customGenerator.fillFromNoise(generatorStorage, chunk);
++
++        // Plugin generators are not bound by the noise settings of a dimension. So we need our columns to instead be the entire world height.
++        final LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
++        final int minBlockY = heightAccessor.getMinY();
++        final int maxBlockY = heightAccessor.getMaxY();
++
++        // We will be reading these maxYs a total of 5 times per column.
++        // Store them ahead of time instead.
++        final int sizeX = volume.sizeX();
++        final int sizeZ = volume.sizeZ();
++        final int[] maxYs = new int[sizeX * sizeZ];
++        for (int x = 0; x < sizeX; x++) {
++            final int localX = SectionPos.sectionRelative(volume.blockX(x));
++            for (int z = 0; z < sizeZ; z++) {
++                final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
++                maxYs[x * sizeZ + z] = maxY(generatorStorage, minBlockY, maxBlockY, localX, localZ);
++            }
++        }
++
++        // Provide a different noise column here.
++        // This is a lot more expensive than the vanilla flow.
++        // Also size the column across the entire dimension height to allow plugins writing noise outside of noise gen volume.
++        final NoiseColumn column = new NoiseColumn(minBlockY, heightAccessor.getHeight());
++        return (x, z) -> {
++            java.util.Arrays.fill(column.blocks, NoiseColumn.AIR);
++            column.fluidUpdates.clear();
++            final int topIndexY = maxYs[x * sizeZ + z];
++            column.topIndexY = topIndexY;
++            column.surfaceGradientX = maxYs[Math.min(x + 1, sizeX - 1) * sizeZ + z] - maxYs[Math.max(x - 1, 0) * sizeZ + z];
++            column.surfaceGradientZ = maxYs[x * sizeZ + Math.min(z + 1, sizeZ - 1)] - maxYs[x * sizeZ + Math.max(z - 1, 0)];
++
++            if (topIndexY >= 0) {
++                final int localX = SectionPos.sectionRelative(volume.blockX(x));
++                final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
++                visitColumnNonAirTopDown(generatorStorage, minBlockY, minBlockY + topIndexY, localX, localZ, (y, noiseBlock) -> {
++                    if (noiseBlock.liquid()) {
++                        column.blocks[y] = noiseBlock;
++                        if (noiseChunk.aquifer().shouldScheduleFluidUpdate()) column.fluidUpdates.set(y);
++                    } else {
++                        column.blocks[y] = NoiseColumn.SOLID;
++                    }
++                    return false;
++                });
++            }
++
++            return column;
++        };
++    }
++
++    private static int maxY(final ChunkAccess storage, final int minBlockY, final int maxBlockY, final int localX, final int localZ) {
++        return visitColumnNonAirTopDown(storage, minBlockY, maxBlockY, localX, localZ, (_, _) -> true);
++    }
++
++    interface ColumnBlockVisitor {
++        boolean visit(int indexY, BlockState state);
++    }
++
++    private static int visitColumnNonAirTopDown(
++        final ChunkAccess generatorStorage, final int minBlockY, final int maxBlockY, final int localX, final int localZ,
++        final ColumnBlockVisitor visitor
++    ) {
++        final int minSectionIdx = generatorStorage.getSectionIndex(minBlockY);
++        final int maxSectionIdx = generatorStorage.getSectionIndex(maxBlockY);
++        for (int sectionIdx = maxSectionIdx; sectionIdx >= minSectionIdx; sectionIdx--) {
++            final LevelChunkSection section = generatorStorage.getSection(sectionIdx);
++            if (section.hasOnlyAir()) continue;
++
++            // Technically, maxBlockY and minBlockY could give us *partial* sections.
++            // We hence *could* be reading blocks above the maxBlockY if said block is not the edge of a section.
++            // However, this does not actually happen, generation is constraint to section steps.
++            final int baseY = (sectionIdx - minSectionIdx) << 4;
++            for (int y = baseY + 15; y >= baseY; y--) {
++                final BlockState blockState = section.getBlockState(localX, y & 15, localZ);
++                if (blockState != NoiseColumn.AIR && visitor.visit(y, blockState)) {
++                    return y;
++                }
++            }
++        }
++
++        return -1;
++    }
++    // Paper end - custom chunk generator support - support legacy noise generation
+ }
+diff --git a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+index 206e9b454b504988e1457995a8753e4cbf3e1f75..99741bb48bd165753b081aec348c942d4888ca02 100644
+--- a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
++++ b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
+@@ -233,7 +233,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+         final @Nullable WorldGenRegion carverBiomeRegion,
+         final Set<Holder<Biome>> possibleBiomes
+     ) {
+-        // Paper start - Bukkit chunk generator callbacks
++        // Paper start - custom chunk generator support
+         return this.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes, (org.bukkit.craftbukkit.generator.CustomChunkGenerator) null);
+     }
+ 
+@@ -246,9 +246,9 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+         final Set<Holder<Biome>> possibleBiomes,
+         final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator
+     ) {
+-        // Paper end - Bukkit chunk generator callbacks
++        // Paper end - custom chunk generator support
+         NoiseSettings noiseSettings = this.settings.value().noiseSettings().clampToHeightAccessor(chunk.getHeightAccessorForGeneration());
+-        // Paper start - Bukkit chunk generator callbacks
++        // Paper start - custom chunk generator support
+         if (customGenerator != null && (noiseSettings.height() <= 0 || SharedConstants.debugVoidTerrain(chunk.getPos()))) {
+             return CompletableFuture.supplyAsync(() -> {
+                 customGenerator.fillFromNoise(chunk);
+@@ -257,10 +257,10 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+                 return chunk;
+             }, io.papermc.paper.FeatureHooks.getWorldgenExecutor());
+         }
+-        // Paper end - Bukkit chunk generator callbacks
++        // Paper end - custom chunk generator support
+         return noiseSettings.height() > 0 && !SharedConstants.debugVoidTerrain(chunk.getPos())
+             ? CompletableFuture.supplyAsync(
+-                () -> this.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes, noiseSettings),
++                () -> this.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes, noiseSettings, customGenerator), // Paper - custom chunk generator support
+                 Runnable::run // Paper - rewrite chunk system
+             )
+             : CompletableFuture.completedFuture(chunk);
+@@ -274,6 +274,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+         final @Nullable WorldGenRegion carverBiomeRegion,
+         final Set<Holder<Biome>> possibleBiomes,
+         final NoiseSettings noiseSettings
++        , final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator // Paper - custom chunk generator support
+     ) {
+         ProfilerFiller profiler = Profiler.get();
+         DensityVolume volume = chunkVolume(chunk, noiseSettings);
+@@ -285,7 +286,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+ 
+             CarvingMask carvingMask;
+             try (Zone terrainBuilder = profiler.zone("generateCarvingMask")) {
+-                carvingMask = this.generateCarvingMask(
++                carvingMask = (customGenerator != null && !customGenerator.shouldGenerateCaves(chunk)) ? null : this.generateCarvingMask( // Paper - custom chunk generator support
+                     chunk, blender, randomState, carverBiomeRegion, noiseBiomeResolver, chunk.getHeightAccessorForGeneration(), randomState.verticalAnchors()
+                 );
+             }
+@@ -295,7 +296,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
+             );
+ 
+             try (Zone var16 = profiler.zone("fillChunk")) {
+-                terrainBuilder.fillChunk(chunk, noiseChunk, carvingMask);
++                terrainBuilder.fillChunk(chunk, noiseChunk, carvingMask, structureManager.level.getMinecraftWorld(), customGenerator); // Paper - custom chunk generator support
+             }
+ 
+             return chunk;
+diff --git a/net/minecraft/world/level/levelgen/NoiseChunk.java b/net/minecraft/world/level/levelgen/NoiseChunk.java
+index 46c014a66a7c9e37364a75ccc0469b718ba7cf85..65cf3b2a6eceda12be14ee9c6bac56c9cc7c6ee0 100644
+--- a/net/minecraft/world/level/levelgen/NoiseChunk.java
++++ b/net/minecraft/world/level/levelgen/NoiseChunk.java
+@@ -110,8 +110,8 @@ public class NoiseChunk implements AutoCloseable {
+         Arrays.fill(column.blocks, NoiseColumn.AIR);
+         column.fluidUpdates.clear();
+         column.topIndexY = maxY;
+-        column.surfaceGradientX = this.getColumnMaxY(Math.min(x + 1, this.volume.sizeX() - 1), z) - this.getColumnMaxY(Math.max(x - 1, 0), z);
+-        column.surfaceGradientZ = this.getColumnMaxY(x, Math.min(z + 1, this.volume.sizeZ() - 1)) - this.getColumnMaxY(x, Math.max(z - 1, 0));
++        column.surfaceGradientX = this.getColumnMaxY(Math.min(x + 1, this.volume.sizeX() - 1), z) - this.getColumnMaxY(Math.max(x - 1, 0), z); // Paper - diff on change - net.minecraft.world.level.levelgen.ChunkTerrainBuilder.noiseColumnProviderFor
++        column.surfaceGradientZ = this.getColumnMaxY(x, Math.min(z + 1, this.volume.sizeZ() - 1)) - this.getColumnMaxY(x, Math.max(z - 1, 0)); // Paper - diff on change - net.minecraft.world.level.levelgen.ChunkTerrainBuilder.noiseColumnProviderFor
+         int blockX = this.volume.blockX(x);
+         int blockZ = this.volume.blockZ(z);
+         int densityIndex = this.volume.indexUnchecked(x, 0, z);
+@@ -122,7 +122,7 @@ public class NoiseChunk implements AutoCloseable {
+             BlockState noiseBlock = this.aquifer.computeSubstance(blockX, blockY, blockZ, density);
+             if (noiseBlock != NoiseColumn.AIR) {
+                 column.blocks[y] = noiseBlock;
+-                if (noiseBlock != NoiseColumn.SOLID && this.aquifer.shouldScheduleFluidUpdate()) {
++                if (noiseBlock != NoiseColumn.SOLID && this.aquifer.shouldScheduleFluidUpdate()) { // Paper - diff on change - net.minecraft.world.level.levelgen.ChunkTerrainBuilder.noiseColumnProviderFor
+                     column.fluidUpdates.set(y);
+                 }
+             }

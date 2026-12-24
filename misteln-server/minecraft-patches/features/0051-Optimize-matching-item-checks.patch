@@ -7,10 +7,10 @@ License: GPL-3.0-only (https://www.gnu.org/licenses/gpl-3.0.html)
 Gale - https://galemc.org
 
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index 048a94fc81925f4864473d9e5063ffd7ab332100..8d398a0e14ec2540bf6fc1289f081d87a5d6243f 100644
+index 65a01ffcb9d2685858a37d14b60afac5a158cc3d..459d0acfda9f23ccef5cdd87206c5802f5ef7908 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
-@@ -880,11 +880,11 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -896,11 +896,11 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
      }
  
      public static boolean isSameItem(final ItemStack a, final ItemStack b) {

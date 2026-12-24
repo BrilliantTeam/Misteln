@@ -8,10 +8,10 @@ Original project: https://github.com/pufferfish-gg/Pufferfish
 Ported from: https://github.com/Winds-Studio/Leaf
 
 diff --git a/io/papermc/paper/entity/activation/ActivationRange.java b/io/papermc/paper/entity/activation/ActivationRange.java
-index 829f7685904fd741e00403647ae76d32275c34a3..91ae763b49c5f19cac1ef82e2657563161d169b8 100644
+index 699783e23a2cb71dcf4dab517556aa863dd37fdf..d4f475c3d04d114f639c6d9f0438d12306b9ec7f 100644
 --- a/io/papermc/paper/entity/activation/ActivationRange.java
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -166,6 +166,21 @@ public final class ActivationRange {
+@@ -167,6 +167,21 @@ public final class ActivationRange {
                  }
  
                  ActivationRange.activateEntity(entity);
@@ -33,7 +33,7 @@ index 829f7685904fd741e00403647ae76d32275c34a3..91ae763b49c5f19cac1ef82e26575631
              }
          }
      }
-@@ -177,11 +192,11 @@ public final class ActivationRange {
+@@ -178,11 +193,11 @@ public final class ActivationRange {
       */
      private static void activateEntity(final Entity entity) {
          if (MinecraftServer.currentTick > entity.activatedTick) {
@@ -48,10 +48,10 @@ index 829f7685904fd741e00403647ae76d32275c34a3..91ae763b49c5f19cac1ef82e26575631
              }
          }
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 582d8d62026876e25cfbe723ead7309da1bb25ab..e3830365ec49c77a325a78edba4cb34899a9dbe5 100644
+index 82310440b1a36704b041f8625d0bd29ca859a578..a31fcfad8b427c0ba6d4d7daa2fe1b5398a7b69b 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -254,6 +254,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -258,6 +258,7 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
          // Purpur start - Purpur config files
          try {
              org.purpurmc.purpur.PurpurConfig.init((java.io.File) options.valueOf("purpur-settings"));
@@ -60,10 +60,10 @@ index 582d8d62026876e25cfbe723ead7309da1bb25ab..e3830365ec49c77a325a78edba4cb348
              DedicatedServer.LOGGER.error("Unable to load server configuration", e);
              return false;
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 23fc534bd1ba968c1a84c244b89a80276c3a914b..9125dbb4fffdf43da08a5f2eac403ab44ff41a80 100644
+index 7fb6b212920b1262ba928b01b56d6b3b9f682a6c..a5a270e579fd90ba0f793d365b1feec75e772b75 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -925,6 +925,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -921,6 +921,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              this.entityTickList
                  .forEach(
                      entity -> {
@@ -72,10 +72,10 @@ index 23fc534bd1ba968c1a84c244b89a80276c3a914b..9125dbb4fffdf43da08a5f2eac403ab4
                              if (!tickRateManager.isEntityFrozen(entity)) {
                                  profiler.push("checkDespawn");
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 6c035ab17a83be8e6ad4191636d3062db6503463..3ecc16943ca23b33d624d0b07cd74be020df271c 100644
+index d4bbf2ba972dac2ae86ac14b17d97e8c1df8f097..7047fd4ad110f28a4efaf94ff870d80869a11ec7 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -389,6 +389,8 @@ public abstract class Entity
+@@ -384,6 +384,8 @@ public abstract class Entity
      public boolean fixedPose = false; // Paper - Expand Pose API
      private final int despawnTime; // Paper - entity despawn time limit
      public int totalEntityAge; // Paper - age-like counter for all entities
@@ -114,7 +114,7 @@ index bb037ea27688a06bb0d8141ef25d2543d34aba80..a841999aceb9bcdff8de7b052aaddc0a
          }
      }
 diff --git a/net/minecraft/world/entity/animal/allay/Allay.java b/net/minecraft/world/entity/animal/allay/Allay.java
-index 4ad9a8d54bb804c8692f9eba0f7c5affca8d6de3..fcc8d5a8b7802e4a35d995df8e241ffac9c13582 100644
+index 338021d4c98eb92b21cb8acf7ed7b3272de475c5..43e531da66a2ecea5415af3c495066d19887c24e 100644
 --- a/net/minecraft/world/entity/animal/allay/Allay.java
 +++ b/net/minecraft/world/entity/animal/allay/Allay.java
 @@ -256,11 +256,12 @@ public class Allay extends PathfinderMob implements InventoryCarrier, VibrationS
@@ -132,10 +132,10 @@ index 4ad9a8d54bb804c8692f9eba0f7c5affca8d6de3..fcc8d5a8b7802e4a35d995df8e241ffa
          profiler.pop();
          profiler.push("allayActivityUpdate");
 diff --git a/net/minecraft/world/entity/animal/axolotl/Axolotl.java b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-index adf937ea7225a546c3f41c37a70a4274041abe80..2a0f4648d50581cc9fd58a772cb672eb99f26765 100644
+index dd89abe993570e607019835aa94ecff4a7d4fb05..53376023cca40c103a699ad0cd68e9c8b4b401a8 100644
 --- a/net/minecraft/world/entity/animal/axolotl/Axolotl.java
 +++ b/net/minecraft/world/entity/animal/axolotl/Axolotl.java
-@@ -429,11 +429,12 @@ public class Axolotl extends Animal implements Bucketable {
+@@ -426,11 +426,12 @@ public class Axolotl extends Animal implements Bucketable {
          return true;
      }
  
@@ -150,7 +150,7 @@ index adf937ea7225a546c3f41c37a70a4274041abe80..2a0f4648d50581cc9fd58a772cb672eb
          profiler.pop();
          profiler.push("axolotlActivityUpdate");
 diff --git a/net/minecraft/world/entity/animal/frog/Frog.java b/net/minecraft/world/entity/animal/frog/Frog.java
-index 79e1e1a0664cb08c1263f43b8abc3dae2828863f..814bd26dfca0acd77d77477e4a2794c7d42340fb 100644
+index 85ef95f4a1a2ca1fc00b21e882251f5fe7a78d9d..36ee34314a406bb3661556ab4af11c006a3986ae 100644
 --- a/net/minecraft/world/entity/animal/frog/Frog.java
 +++ b/net/minecraft/world/entity/animal/frog/Frog.java
 @@ -229,11 +229,12 @@ public class Frog extends Animal {
@@ -186,7 +186,7 @@ index 30b538a10497d7808217cdcc161161a0feea505e..f60d313dbfa8d0ae4718cb3a5c263cc8
          profiler.pop();
          profiler.push("tadpoleActivityUpdate");
 diff --git a/net/minecraft/world/entity/animal/goat/Goat.java b/net/minecraft/world/entity/animal/goat/Goat.java
-index b80f77a3b46737a46a053de197832aae35b31d58..30d9800bd4a0e4a0a6a2bd0e95151cbf3d6eaea5 100644
+index 2d5e80d6b93698778a7d762af9a85bd95811753a..da9b2716d4f10157cb1fe98ca72d412022988465 100644
 --- a/net/minecraft/world/entity/animal/goat/Goat.java
 +++ b/net/minecraft/world/entity/animal/goat/Goat.java
 @@ -227,11 +227,12 @@ public class Goat extends Animal {
@@ -240,10 +240,10 @@ index 860c079013507852aa9d6b0aaeb5970e9d693fcb..ce0f6871057e386ada6f5e12b4001f54
          profiler.pop();
          PiglinAi.updateActivity(this);
 diff --git a/net/minecraft/world/entity/monster/warden/Warden.java b/net/minecraft/world/entity/monster/warden/Warden.java
-index 9302e5ba66e9cedec25b868ff51954c888b76a22..4ffc5962a5e1b3a7f8f1fbda3479af82001771ae 100644
+index 1f6405d21f405b1c5cf5ee21ac3dff77eaa8e6af..ff13dcf87ea17ca3b517d73830237f74cc88d524 100644
 --- a/net/minecraft/world/entity/monster/warden/Warden.java
 +++ b/net/minecraft/world/entity/monster/warden/Warden.java
-@@ -310,11 +310,12 @@ public class Warden extends Monster implements VibrationSystem {
+@@ -311,11 +311,12 @@ public class Warden extends Monster implements VibrationSystem {
          }
      }
  
@@ -258,10 +258,10 @@ index 9302e5ba66e9cedec25b868ff51954c888b76a22..4ffc5962a5e1b3a7f8f1fbda3479af82
          profiler.pop();
          super.customServerAiStep(level);
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index b7d5037ebfd306f37f689df161406a72645d1e9a..5cf9b3caa7b06b947f5314b0eab2d8ed1b180d32 100644
+index 3d2d7920e223e2fe35f6767e4618318f55985e8b..1e23b08acc9868ecfab4d3c6890fa02a92c75e22 100644
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -180,6 +180,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -179,6 +179,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
      );
      private boolean isLobotomized = false; public boolean isLobotomized() { return this.isLobotomized; } // Purpur - Lobotomize stuck villagers
      private int notLobotomizedCount = 0; // Purpur - Lobotomize stuck villagers
@@ -269,7 +269,7 @@ index b7d5037ebfd306f37f689df161406a72645d1e9a..5cf9b3caa7b06b947f5314b0eab2d8ed
  
      public Villager(final EntityType<? extends Villager> entityType, final Level level) {
          super(entityType, level);
-@@ -370,6 +371,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -369,6 +370,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
      }
      // Paper end - EAR 2
  
@@ -277,7 +277,7 @@ index b7d5037ebfd306f37f689df161406a72645d1e9a..5cf9b3caa7b06b947f5314b0eab2d8ed
      @Override
      protected void customServerAiStep(final ServerLevel level) {
          // Paper start - EAR 2
-@@ -386,7 +388,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -385,7 +387,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
          } else {
              this.isLobotomized = false;
          }

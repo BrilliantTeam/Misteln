@@ -9,20 +9,20 @@ Original project: https://github.com/Winds-Studio/Leaf
 Every living entity that is not in powder snow lowered its frozen ticks each tick even when they were already zero. Skip the synched data write in that case.
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 98e3259d113e540b0d9f99b2506938a97904f354..fc7af3aa669c16b834652b981ebbfdf44577faa5 100644
+index 1151028ed4cf4bd55fad62bb392e316ebce5e33c..454213a48d6e9fba346c48f7ab62fd83d282a8e9 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -3874,7 +3874,12 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -3889,7 +3889,12 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          if (this.level() instanceof ServerLevel serverLevel) {
              profiler.push("freezing");
-             if ((!this.isInPowderSnow || !this.canFreeze()) && !this.freezeLocked) { // Paper - Freeze Tick Lock API
--                this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2));
+             if (!this.canFreeze() || !this.isInPowderSnow && !this.hasEffect(MobEffects.FREEZING)) {
+-                if (!this.freezeLocked) this.setTicksFrozen(Math.max(0, this.getTicksFrozen() - 2)); // Paper - Freeze Tick Lock API
 +                // Misteln start - only update frozen ticks if changed
 +                final int ticksFrozen = this.getTicksFrozen();
-+                if (ticksFrozen > 0) {
++                if (ticksFrozen > 0 && !this.freezeLocked) { // Paper - Freeze Tick Lock API
 +                    this.setTicksFrozen(Math.max(0, ticksFrozen - 2));
 +                }
 +                // Misteln end - only update frozen ticks if changed
              }
  
-             this.removeFrost();
+             this.updateFrozenEffectMovementSpeedPenalty();

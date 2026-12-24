@@ -13,7 +13,7 @@ Avoid collecting every nearby pushable entity before processing collisions, only
 Unlike the Leaf version, a nested call falls back to a fresh state object instead of throwing, since cramming damage and pushes can run plugin event handlers while the shared state is in use.
 
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
-index 5b7ed8e5067683143c99473a126e17baa531903c..6adfff4dd7d0afb2ac2181d58510c6e1eb2af127 100644
+index 86cf7bd1d56210b1fdf09a23121020210b571af7..27064315526b29c1ad5bf52a9a63da23e57a52f6 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/ChunkEntitySlices.java
 @@ -328,6 +328,12 @@ public final class ChunkEntitySlices {
@@ -42,8 +42,8 @@ index 5b7ed8e5067683143c99473a126e17baa531903c..6adfff4dd7d0afb2ac2181d58510c6e1
 +            final int minSection = this.slices.minSection;
 +            final int maxSection = this.slices.maxSection;
 +
-+            final int min = Mth.clamp(Mth.floor(box.minY - 4.0) >> 4, minSection, maxSection);
-+            final int max = Mth.clamp(Mth.floor(box.maxY + 0.0) >> 4, minSection, maxSection);
++            final int min = Math.clamp(Mth.floor(box.minY - 4.0) >> 4, minSection, maxSection);
++            final int max = Math.clamp(Mth.floor(box.maxY + 0.0) >> 4, minSection, maxSection);
 +
 +            final BasicEntityList<Entity>[] entitiesBySection = this.entitiesBySection;
 +
@@ -81,7 +81,7 @@ index 5b7ed8e5067683143c99473a126e17baa531903c..6adfff4dd7d0afb2ac2181d58510c6e1
                                            final int maxCount) {
              if (this.count == 0) {
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
-index 99b5026d8dfa9668caf15e9ae27619d9d433b441..c0e8e2977aedd21942311dd161ac02df6d5b3721 100644
+index 85c2d2fe2f3606a26e3c67435e90f92b00eff99d..1876287a85bc4d8a2ef7ee338e618b3ed262d6c4 100644
 --- a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
 @@ -607,6 +607,51 @@ public abstract class EntityLookup implements LevelEntityGetter<Entity> {
@@ -224,10 +224,10 @@ index 0000000000000000000000000000000000000000..a0a34f681406573bfcc32cdf307365a2
 +    }
 +}
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index 6183989dc329c8469bc9985e878526b424aaf768..98e3259d113e540b0d9f99b2506938a97904f354 100644
+index 13a0c6e4752c908849b83eef007af9c7af994c1d..1151028ed4cf4bd55fad62bb392e316ebce5e33c 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -4025,42 +4025,41 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -4040,42 +4040,41 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
          }
  
          int maxCramming = ((ServerLevel) this.level()).getGameRules().get(GameRules.MAX_ENTITY_CRAMMING);
@@ -297,10 +297,10 @@ index 6183989dc329c8469bc9985e878526b424aaf768..98e3259d113e540b0d9f99b2506938a9
  
      protected void checkAutoSpinAttack(final AABB old, final AABB current) {
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 5c36d18761371581f79deccb860179307b522e98..123b3846b67e79aed0538a61da2a2b5a8cf3e40d 100644
+index 5d870b7ddd950de026fd983741700d3e26f41b49..2a658ccb851a37fbdcc68420ed52f6892629c3c0 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1826,6 +1826,28 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1828,6 +1828,28 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          // Paper end - rewrite chunk system
      }
  
@@ -328,4 +328,4 @@ index 5c36d18761371581f79deccb860179307b522e98..123b3846b67e79aed0538a61da2a2b5a
 +
      @Override
      public <T extends Entity> List<T> getEntities(final EntityTypeTest<Entity, T> type, final AABB bb, final Predicate<? super T> selector) {
-         List<T> output = Lists.newArrayList();
+         List<T> output = new ArrayList<>();

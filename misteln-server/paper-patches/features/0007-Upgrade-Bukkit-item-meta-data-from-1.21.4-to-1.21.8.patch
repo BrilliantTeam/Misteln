@@ -89,7 +89,7 @@ index 49ec2d9213d424f2f1f0ec8bf7b39720cb800612..cc5acbb5f5c32c0564cfd972b3f93d01
      }
      // Misteln end
 diff --git a/src/main/java/org/bukkit/craftbukkit/inventory/CraftMetaItem.java b/src/main/java/org/bukkit/craftbukkit/inventory/CraftMetaItem.java
-index b9859cc715187e9d6e273df130564a90a159ee6f..79aad0650217d864ab64570e87b45a6dde74942c 100644
+index bf0ab97abda1276863446d6edd13adc5e472b10b..f0a23fa9f4745598fcfc06ce412fd2b3a518e86e 100644
 --- a/src/main/java/org/bukkit/craftbukkit/inventory/CraftMetaItem.java
 +++ b/src/main/java/org/bukkit/craftbukkit/inventory/CraftMetaItem.java
 @@ -364,6 +364,11 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
@@ -161,7 +161,7 @@ index b9859cc715187e9d6e273df130564a90a159ee6f..79aad0650217d864ab64570e87b45a6d
 +    // Misteln start - DFU: show_in_tooltip of a component became a hidden component of the tooltip display in 1.21.5
 +    private void hideComponentInTooltip(DataComponentType<?> type) {
 +        if (this.tooltipDisplay == null) {
-+            this.tooltipDisplay = new TooltipDisplay(false, new ReferenceLinkedOpenHashSet<>());
++            this.tooltipDisplay = new TooltipDisplay(true, false, new ReferenceLinkedOpenHashSet<>());
 +        }
 +        this.tooltipDisplay.hiddenComponents().add(type);
 +    }

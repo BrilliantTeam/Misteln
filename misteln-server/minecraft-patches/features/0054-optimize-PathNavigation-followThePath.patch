@@ -6,10 +6,10 @@ Subject: [PATCH] optimize PathNavigation#followThePath
 To prevent unnecessary BlockPos allocation in `asBlockPos` under `getNextNodePos`
 
 diff --git a/net/minecraft/world/entity/ai/navigation/PathNavigation.java b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
-index f042ddf76f3a39c389e099f09dd5cb07483d2046..6e307a91332790068da1db90fd6a574516bd3d79 100644
+index 5b9ca7c47f4a9fce4c8ef920a43cf411d2f94959..3c8cd5589d2a4f29587396837ff4c7faa6349252 100644
 --- a/net/minecraft/world/entity/ai/navigation/PathNavigation.java
 +++ b/net/minecraft/world/entity/ai/navigation/PathNavigation.java
-@@ -303,14 +303,16 @@ public abstract class PathNavigation {
+@@ -305,14 +305,16 @@ public abstract class PathNavigation {
      protected void followThePath() {
          Vec3 mobPos = this.getTempMobPos();
          this.maxDistanceToWaypoint = this.mob.getBbWidth() > 0.75F ? this.mob.getBbWidth() / 2.0F : 0.75F - this.mob.getBbWidth() / 2.0F;
@@ -28,6 +28,6 @@ index f042ddf76f3a39c389e099f09dd5cb07483d2046..6e307a91332790068da1db90fd6a5745
              && yDistance < this.getMaxVerticalDistanceToWaypoint();
 -        if (isCloseEnoughToCurrentNode || this.canCutCorner(this.path.getNextNode().type) && this.shouldTargetNextNodeInDirection(mobPos)) {
 +        if (isCloseEnoughToCurrentNode || this.canCutCorner(currentNode.type) && this.shouldTargetNextNodeInDirection(mobPos)) { // Leaf - optimize PathNavigation#followThePath
-             this.path.advance();
+             this.advancePath();
          }
  

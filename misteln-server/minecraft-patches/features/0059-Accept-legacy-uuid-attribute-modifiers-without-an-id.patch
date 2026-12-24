@@ -21,10 +21,10 @@ index fb285a0c88b56e86c9060800364be488e177e04f..bb76359afceef4dd9346602ad20c48c3
          final Map<String, MapType> ret = new LinkedHashMap<>();
  
 diff --git a/net/minecraft/world/entity/ai/attributes/AttributeModifier.java b/net/minecraft/world/entity/ai/attributes/AttributeModifier.java
-index b09fe265c5cd8a5acbc354ed7e547ce1c0197483..c15a692bc3260be6c7354136deba037fb8c14bf9 100644
+index a3555aa5ef2a34502ca7a720f3702debcd1c33c9..914bc2e0323bfdc8d5e929d304ca933ec1c0bb41 100644
 --- a/net/minecraft/world/entity/ai/attributes/AttributeModifier.java
 +++ b/net/minecraft/world/entity/ai/attributes/AttributeModifier.java
-@@ -14,7 +14,12 @@ import net.minecraft.util.StringRepresentable;
+@@ -12,7 +12,12 @@ import net.minecraft.util.StringRepresentable;
  public record AttributeModifier(Identifier id, double amount, AttributeModifier.Operation operation) {
      public static final MapCodec<AttributeModifier> MAP_CODEC = RecordCodecBuilder.mapCodec(
          i -> i.group(

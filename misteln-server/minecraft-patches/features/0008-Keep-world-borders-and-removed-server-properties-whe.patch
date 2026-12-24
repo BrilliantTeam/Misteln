@@ -5,10 +5,10 @@ Subject: [PATCH] Keep world borders and removed server properties when
 
 
 diff --git a/net/minecraft/server/dedicated/DedicatedServerProperties.java b/net/minecraft/server/dedicated/DedicatedServerProperties.java
-index f743902c9c2e040b58f6b071ccc853880248e9a2..dd2ff4842ccc32064409adbd53b6b2921c68f49f 100644
+index 2f81a54e6d1abca82d55b3682088e2435501be09..bc911b4bb309166a2e5a460248de17593ee5258e 100644
 --- a/net/minecraft/server/dedicated/DedicatedServerProperties.java
 +++ b/net/minecraft/server/dedicated/DedicatedServerProperties.java
-@@ -81,6 +81,20 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
+@@ -83,6 +83,20 @@ public class DedicatedServerProperties extends Settings<DedicatedServerPropertie
      public final String managementServerTlsKeystorePassword = this.get("management-server-tls-keystore-password", "");
      public final String managementServerAllowedOrigins = this.get("management-server-allowed-origins", "");
      public final @Nullable Boolean announcePlayerAchievements = this.getLegacyBoolean("announce-player-achievements");
@@ -30,10 +30,10 @@ index f743902c9c2e040b58f6b071ccc853880248e9a2..dd2ff4842ccc32064409adbd53b6b292
      public final int queryPort = this.get("query.port", 25565);
      public final boolean enableRcon = this.get("enable-rcon", false);
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index d785c6332800c1a9744094cbe60e69a32837de1a..23fc534bd1ba968c1a84c244b89a80276c3a914b 100644
+index 741b717df79dbdd85a7d37bf075311a0faceeea9..7fb6b212920b1262ba928b01b56d6b3b9f682a6c 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -637,7 +637,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -635,7 +635,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
          savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldMetadata.TYPE, new io.papermc.paper.world.saveddata.PaperWorldMetadata(loadedWorldData.uuid()));
          savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
@@ -52,7 +52,7 @@ index d785c6332800c1a9744094cbe60e69a32837de1a..23fc534bd1ba968c1a84c244b89a8027
 +        }
 +        // Misteln end - keep pvp, spawn-monsters and enable-command-block of worlds saved before 1.21.9 turned them into game rules
          this.gameRules = gameRules;
-         super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, spigotConfig -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server.storageSource.getDimensionPath(dimension), dimension.identifier(), spigotConfig, server.registryAccess(), gameRules)), executor); // Paper - create paper world configs // Paper - Anti-Xray - Pass executor
+         super(levelData, dimension, server.registryAccess(), levelStem.type(), false, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, () -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server, dimension, gameRules)), executor); // Paper - create paper world configs // Paper - Anti-Xray - Pass executor
          this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
 diff --git a/net/minecraft/util/filefix/fixes/LevelDatToSavedDataFileFix.java b/net/minecraft/util/filefix/fixes/LevelDatToSavedDataFileFix.java
 index 442410a814c7cfea5b948396fd488c1f332b64a0..22b609e6d964ab1ffe6957481046b6bd470b3369 100644

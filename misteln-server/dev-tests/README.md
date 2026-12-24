@@ -27,7 +27,7 @@ paperweight 會把 `paper-server` 重設回 patch 系列的狀態，測試檔就
 | patch | 測試檔 | 涵蓋範圍 |
 | --- | --- | --- |
 | 0001 | `inventory/ItemMetaDataUpgradeTest.java` | Bukkit 序列化的 ItemMeta 從 1.21.1 / 1.21.4 / 1.21.8 / 1.21.11 / 26.2 載入 |
-| 0002 | `inventory/UpgradeRenamesAndFormatsTest.java` | chain 改名、JSON 物品與 bytes 路徑一致、26.2→26.3 的元件改動 |
+| 0002 | `inventory/UpgradeRenamesAndFormatsTest.java` | chain 改名、JSON 物品與 bytes 路徑一致、26.2→26.3 的元件改動、26.3→26.4 補上的預設音效 |
 | 0003 | `util/WorldBorderMigrationTest.java` | 世界邊界搬出 level.dat 的遷移 |
 
 改完測試要更新這裡的 patch：在 `paper-server` 把改動 commit 起來，再用 `git format-patch` 匯出覆蓋對應檔案（只留 `src/test/` 的改動）。

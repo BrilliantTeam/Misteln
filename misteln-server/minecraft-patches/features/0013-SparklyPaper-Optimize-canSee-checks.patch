@@ -11,10 +11,10 @@ The "canSee" checks is in a hot path, invoked by each entity for each player on 
 Use a fastutil map, check isEmpty() before containsKey, and give ChunkMap#updatePlayer a variant without the equals check, since updatePlayer already rejects the same entity.
 
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index fd0b9f20fbdd523d51550fd6009b5011e6e7e6e6..85096eed90d6e8dcc1fcc89996a5fb2ec63b9744 100644
+index b984a98e9dec69cd7e80fdab67cc211e6b2c8e21..f353a5612982f568f5d9a623644269f4580cf76a 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -1431,7 +1431,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1418,7 +1418,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
                      && ChunkMap.this.isChunkTracked(player, this.entity.chunkPosition().x(), this.entity.chunkPosition().z());
                  // Paper end - Configurable entity tracking range by Y
                  // CraftBukkit start - respect vanish API

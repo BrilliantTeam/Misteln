@@ -11,10 +11,10 @@ The "canSee" checks is in a hot path, invoked by each entity for each player on 
 Use a fastutil map, check isEmpty() before containsKey, and give ChunkMap#updatePlayer a variant without the equals check, since updatePlayer already rejects the same entity.
 
 diff --git a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
-index fb1d7944202f10211a0d2d4cad2ff5e43430ac57..3939f82b8de3d1d33883c83894fb5b4bee4b8fe3 100644
+index d8709f60ad7ac4224e4737c9a0f1c1a10ce9dee7..d660f64c4ffd70a99548bd4bf3fa59665c852e1d 100644
 --- a/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
 +++ b/src/main/java/org/bukkit/craftbukkit/entity/CraftPlayer.java
-@@ -241,7 +241,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+@@ -237,7 +237,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
      private long lastPlayed = 0;
      private boolean hasPlayedBefore = false;
      private final ConversationTracker conversationTracker = new ConversationTracker();
@@ -23,7 +23,7 @@ index fb1d7944202f10211a0d2d4cad2ff5e43430ac57..3939f82b8de3d1d33883c83894fb5b4b
      private final Set<UUID> unlistedEntities = new HashSet<>(); // Paper - Add Listing API for Player
      private static final WeakHashMap<Plugin, WeakReference<Plugin>> pluginWeakReferences = new WeakHashMap<>();
      private int hash = 0;
-@@ -2147,9 +2147,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
+@@ -2143,9 +2143,15 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
  
      @Override
      public boolean canSee(org.bukkit.entity.Entity entity) {

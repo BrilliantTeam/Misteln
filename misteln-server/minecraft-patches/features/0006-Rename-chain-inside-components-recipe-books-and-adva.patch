@@ -79,10 +79,10 @@ index d999cb8be534fe638320f704ca7affefccaa1d8d..b4dd73090d823b756452de816857414f
  
      private V4541() {}
 diff --git a/net/minecraft/util/datafix/DataFixers.java b/net/minecraft/util/datafix/DataFixers.java
-index 002042d3a57e317f8a628c889092ed37bf3dccbb..4f11e5661055f91eb215392362d7406a7f55b6c8 100644
+index e98b3b732db10ccac433e7068f72ea8bf9b01df7..d451c8bf70764d15e8e67e1c9144b4f1b42f20df 100644
 --- a/net/minecraft/util/datafix/DataFixers.java
 +++ b/net/minecraft/util/datafix/DataFixers.java
-@@ -1613,6 +1613,7 @@ public class DataFixers {
+@@ -1580,6 +1580,7 @@ public class DataFixers {
          Schema v4541 = fixerUpper.addSchema(4541, SAME_NAMESPACED);
          fixerUpper.addFixer(LegacyBlockRenameFix.create(v4541, "Rename chain to iron_chain", createRenamer("minecraft:chain", "minecraft:iron_chain")));
          fixerUpper.addFixer(ItemRenameFix.create(v4541, "Rename chain to iron_chain", createRenamer("minecraft:chain", "minecraft:iron_chain")));

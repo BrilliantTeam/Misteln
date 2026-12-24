@@ -9,10 +9,10 @@ Original project: https://github.com/Winds-Studio/Leaf
 BoundTickingBlockEntity#tick already checks that its chunk is block ticking through the same chunk holder status, so the lookup in Level#tickBlockEntities is a duplicate.
 
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 123b3846b67e79aed0538a61da2a2b5a8cf3e40d..85ceb3922059b73e4c940ed5f02e0d474b042146 100644
+index 2a658ccb851a37fbdcc68420ed52f6892629c3c0..b538229bf35025dcb06c60d63f342367b068d1a2 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1550,7 +1550,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1554,7 +1554,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
          // Paper end - Fix MC-117075 use removeAll
              if (ticker.isRemoved()) {
                  toRemove.add(ticker); // Paper - Fix MC-117075 use removeAll

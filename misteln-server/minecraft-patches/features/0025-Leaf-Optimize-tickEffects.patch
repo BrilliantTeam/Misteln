@@ -9,10 +9,10 @@ Original project: https://github.com/Winds-Studio/Leaf
 Skip creating the key set iterator when the entity has no active effects.
 
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index fc7af3aa669c16b834652b981ebbfdf44577faa5..e04900ec59bbd58a930ddafda8c5fd515edf28ad 100644
+index 454213a48d6e9fba346c48f7ab62fd83d282a8e9..bbdfb8fef2d05c665b67c28bae2697e3e00bdad0 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -960,6 +960,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -951,6 +951,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
  
      protected void tickEffects() {
          if (this.level() instanceof ServerLevel serverLevel) {
@@ -20,7 +20,7 @@ index fc7af3aa669c16b834652b981ebbfdf44577faa5..e04900ec59bbd58a930ddafda8c5fd51
              Iterator<Holder<MobEffect>> iterator = this.activeEffects.keySet().iterator();
  
              this.tickingEffects = true; // CraftBukkit
-@@ -984,6 +985,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -975,6 +976,7 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
              }
              // CraftBukkit start
              this.tickingEffects = false;

@@ -5,11 +5,11 @@ Subject: [PATCH] Back off melee path checks for unreachable targets
 
 
 diff --git a/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java b/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java
-index 4ac8b0f115e80b5dfe7ee315c1ec3aafdab9e79b..e0c2687d76d939e27a76568eb133a6d645d5e7e8 100644
+index fcf5f6aaab78f9dbefe9fe55aaeeb8d684aaf661..5859627d0b5da71e386c58fa68062dc989eb72f7 100644
 --- a/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java
 +++ b/net/minecraft/world/entity/ai/goal/MeleeAttackGoal.java
 @@ -21,6 +21,11 @@ public class MeleeAttackGoal extends Goal {
-     private final int attackInterval = 20;
+     private final int attackInterval;
      private long lastCanUseCheck;
      private static final long COOLDOWN_BETWEEN_CAN_USE_CHECKS = 20L;
 +    // Misteln start - back off path checks for unreachable targets
@@ -19,8 +19,8 @@ index 4ac8b0f115e80b5dfe7ee315c1ec3aafdab9e79b..e0c2687d76d939e27a76568eb133a6d6
 +    // Misteln end - back off path checks for unreachable targets
  
      public MeleeAttackGoal(final PathfinderMob mob, final double speedModifier, final boolean followingTargetEvenIfNotSeen) {
-         this.mob = mob;
-@@ -46,8 +51,20 @@ public class MeleeAttackGoal extends Goal {
+         this(mob, speedModifier, followingTargetEvenIfNotSeen, 20);
+@@ -51,8 +56,20 @@ public class MeleeAttackGoal extends Goal {
              return false;
          }
  

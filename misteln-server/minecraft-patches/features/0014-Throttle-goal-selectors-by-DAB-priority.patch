@@ -6,10 +6,10 @@ Subject: [PATCH] Throttle goal selectors by DAB priority
 Runs the target and goal selectors every activatedPriority ticks (capped at 3) and alternates full and running-only passes on the throttled count instead of tickCount, so an even rate can no longer pin a mob to running-only passes.
 
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 73061fce5535c38b3e120a09e71fbe8e1c3188a6..86b6feaab68e2fc088788db6bc9b7d2ec642dc75 100644
+index 8bff72d9a6e934d059b31f5581dd7b804b6b4799..088fb2fe2da45f75c93657511065d678b475bc11 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -221,6 +221,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -223,6 +223,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
  
      // Paper start
      private int inactiveTickDisableCounter;
@@ -17,7 +17,7 @@ index 73061fce5535c38b3e120a09e71fbe8e1c3188a6..86b6feaab68e2fc088788db6bc9b7d2e
  
      @Override
      public void inactiveTick() {
-@@ -854,7 +855,12 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -872,7 +873,12 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          profiler.push("sensing");
          this.sensing.tick();
          profiler.pop();
@@ -31,7 +31,7 @@ index 73061fce5535c38b3e120a09e71fbe8e1c3188a6..86b6feaab68e2fc088788db6bc9b7d2e
          if (idBasedTickCount % 2 != 0 && this.tickCount > 1) {
              profiler.push("targetSelector");
              this.targetSelector.tickRunningGoals(false);
-@@ -870,6 +876,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -888,6 +894,7 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
              this.goalSelector.tick();
              profiler.pop();
          }

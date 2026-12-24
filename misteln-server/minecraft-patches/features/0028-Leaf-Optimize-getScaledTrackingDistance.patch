@@ -9,10 +9,10 @@ Original project: https://github.com/Winds-Studio/Leaf
 Skip the multiplication and division when the entity broadcast range is 100 percent.
 
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index e3830365ec49c77a325a78edba4cb34899a9dbe5..e9bc1be75bffd4db14c0bd9b6af4b0daadbf9c33 100644
+index a31fcfad8b427c0ba6d4d7daa2fe1b5398a7b69b..255311283b8ee03be706f4eabe457faece2408ac 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -955,7 +955,10 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -971,7 +971,10 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
  
      @Override
      public int getScaledTrackingDistance(final int range) {

@@ -33,10 +33,10 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 12b4f9d26e236a767875a622213a02989411f114..fc6ab02bcf2436fef02600ac0dfd7015e783d0bd 100644
+index 0efe270d9304fbbd6c4630b3f133e5b9f921bb37..48357b6bd4f16003609776a202fb34beaf2c7b87 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -942,7 +942,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -938,7 +938,19 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                                      }
  
                                      profiler.push("tick");
@@ -58,10 +58,10 @@ index 12b4f9d26e236a767875a622213a02989411f114..fc6ab02bcf2436fef02600ac0dfd7015
                                  }
                              }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index 85ceb3922059b73e4c940ed5f02e0d474b042146..087e79a826148a6cf799fab2cba6eedf1e10f059 100644
+index b538229bf35025dcb06c60d63f342367b068d1a2..cf9b0a21072963ae698c8bf37de8aa6123aadfa6 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -1572,10 +1572,10 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -1576,10 +1576,10 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
              final String msg = String.format("Entity threw exception at %s:%s,%s,%s", io.papermc.paper.util.MCUtil.getLevelName(entity.level()), entity.getX(), entity.getY(), entity.getZ());
              MinecraftServer.LOGGER.error(msg, t);
              getCraftServer().getPluginManager().callEvent(new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerInternalException(msg, t))); // Paper - ServerExceptionEvent

@@ -5,10 +5,10 @@ Subject: [PATCH] Fix shading glass and beacon
 
 
 diff --git a/net/minecraft/world/level/block/entity/BeaconBlockEntity.java b/net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-index c7b3d34f4a44f0b7164ee35a6496d8357dae1c68..d0bcb292e5528a6b18d9493252ceb2855edf7787 100644
+index 8c8b4409500fc1c42e802aa405918ff45cec5f29..e32d6b361deac1c4827676a8e31ea8c7d9b86d75 100644
 --- a/net/minecraft/world/level/block/entity/BeaconBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BeaconBlockEntity.java
-@@ -71,6 +71,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -70,6 +70,7 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
      private List<BeaconBeamOwner.Section> checkingBeamSections = new ArrayList<>();
      public int levels;
      private int lastCheckY;
@@ -16,20 +16,20 @@ index c7b3d34f4a44f0b7164ee35a6496d8357dae1c68..d0bcb292e5528a6b18d9493252ceb285
      public @Nullable Holder<MobEffect> primaryPower;
      public @Nullable Holder<MobEffect> secondaryPower;
      private @Nullable Component name;
-@@ -178,11 +179,11 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -177,11 +178,11 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
          int y = pos.getY();
          int z = pos.getZ();
          BlockPos checkPos;
 -        boolean isTintedGlass = false; // Purpur - allow beacon effects when covered by tinted glass
          if (entity.lastCheckY < y) {
              checkPos = pos;
-             entity.checkingBeamSections = Lists.newArrayList();
+             entity.checkingBeamSections = new ArrayList<>();
              entity.lastCheckY = checkPos.getY() - 1;
 +            entity.checkingTintedGlass = false; // Misteln - Fix shading glass and beacon
          } else {
              checkPos = new BlockPos(x, entity.lastCheckY + 1, z);
          }
-@@ -208,12 +209,12 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -207,12 +208,12 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
                      }
                  }
              } else {
@@ -44,7 +44,7 @@ index c7b3d34f4a44f0b7164ee35a6496d8357dae1c68..d0bcb292e5528a6b18d9493252ceb285
                      break;
                  }
                  // Purpur end - fix effects being applied when tinted glass is covered
-@@ -227,11 +228,11 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
+@@ -226,11 +227,11 @@ public class BeaconBlockEntity extends BlockEntity implements MenuProvider, Name
  
          int previousLevels = entity.levels;
          if (level.getGameTime() % 80L == 0L) {

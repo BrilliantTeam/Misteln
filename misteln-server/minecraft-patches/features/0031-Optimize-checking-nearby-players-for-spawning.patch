@@ -5,10 +5,10 @@ Subject: [PATCH] Optimize checking nearby players for spawning
 
 
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index 85096eed90d6e8dcc1fcc89996a5fb2ec63b9744..09df27c223e6f905c36bac2b605d271c25bc3a4e 100644
+index f353a5612982f568f5d9a623644269f4580cf76a..61809c1f1653373186d6149cbde84bc160de79e6 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -799,7 +799,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -787,7 +787,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
      }
  
      private boolean anyPlayerCloseEnoughForSpawningInternal(final ChunkPos pos, final boolean reducedRange) {
@@ -17,7 +17,7 @@ index 85096eed90d6e8dcc1fcc89996a5fb2ec63b9744..09df27c223e6f905c36bac2b605d271c
          // Spigot end
          // Paper start - chunk tick iteration optimisation
          final ca.spottedleaf.moonrise.common.list.ReferenceList<ServerPlayer> players = ((ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel)this.level).moonrise$getNearbyPlayers().getPlayers(
-@@ -811,23 +811,35 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -799,23 +799,35 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
  
          final ServerPlayer[] raw = players.getRawDataUnchecked();
          final int len = players.size();

@@ -15,10 +15,10 @@ prominent legal notice accompanying the corresponding source:
 Original patch by HaHaWTH <102713261+HaHaWTH@users.noreply.github.com>
 
 diff --git a/net/minecraft/world/entity/ExperienceOrb.java b/net/minecraft/world/entity/ExperienceOrb.java
-index 16f93e7a1a89a1581dbbe1235ced1863126dc007..056c808dd6b6f788dd50fa40f03a46d8d54d00f1 100644
+index 2737102fd0963406756138b9fb4b0016afc37ebd..59821609a544443a0c56c4a5d9f1be07128e22e2 100644
 --- a/net/minecraft/world/entity/ExperienceOrb.java
 +++ b/net/minecraft/world/entity/ExperienceOrb.java
-@@ -245,9 +245,14 @@ public class ExperienceOrb extends Entity {
+@@ -257,9 +257,14 @@ public class ExperienceOrb extends Entity {
  
      private void scanForMerges() {
          if (this.level() instanceof ServerLevel) {
@@ -34,7 +34,7 @@ index 16f93e7a1a89a1581dbbe1235ced1863126dc007..056c808dd6b6f788dd50fa40f03a46d8
          }
      }
  
-@@ -273,8 +278,11 @@ public class ExperienceOrb extends Entity {
+@@ -285,8 +290,11 @@ public class ExperienceOrb extends Entity {
      private static boolean tryMergeToExisting(final ServerLevel level, final Vec3 pos, final int value) {
          // Paper - TODO some other event for this kind of merge
          AABB box = AABB.ofSize(pos, 1.0, 1.0, 1.0);
@@ -48,7 +48,7 @@ index 16f93e7a1a89a1581dbbe1235ced1863126dc007..056c808dd6b6f788dd50fa40f03a46d8
          if (!orbs.isEmpty()) {
              ExperienceOrb orb = orbs.get(0);
              orb.count++;
-@@ -285,13 +293,11 @@ public class ExperienceOrb extends Entity {
+@@ -297,13 +305,11 @@ public class ExperienceOrb extends Entity {
          }
      }
  

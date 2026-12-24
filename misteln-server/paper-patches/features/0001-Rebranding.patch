@@ -5,12 +5,12 @@ Subject: [PATCH] Rebranding
 
 
 diff --git a/src/main/java/com/destroystokyo/paper/console/PaperConsole.java b/src/main/java/com/destroystokyo/paper/console/PaperConsole.java
-index 7a389c2ab1441ab1623ac81ad234ba640fae988c..3ad83f96da06590db87e75a2a5d936701af4bb36 100644
+index 62a0ca1cd2ed28c13e8e257300feca01d5fc3f93..e816e5c71abf4a3f0074b7649ce0b94a3862368f 100644
 --- a/src/main/java/com/destroystokyo/paper/console/PaperConsole.java
 +++ b/src/main/java/com/destroystokyo/paper/console/PaperConsole.java
-@@ -27,7 +27,7 @@ public final class PaperConsole extends SimpleTerminalConsole {
-     @Override
-     protected LineReader buildReader(LineReaderBuilder builder) {
+@@ -56,7 +56,7 @@ public final class PaperConsole {
+ 
+     private LineReader buildReader(LineReaderBuilder builder) {
          builder
 -                .appName("Purpur") // Purpur - Rebrand
 +                .appName("Misteln") // Purpur - Rebrand // Misteln
@@ -64,7 +64,7 @@ index 554fc2c53b5028c8f89a0ae69a75e075ba4f4435..ce251b222d7339390d39d2b3406f4ddd
                  // (async tasks must live with race-conditions if they attempt to cancel between these few lines of code)
              }
 diff --git a/src/main/java/org/spigotmc/WatchdogThread.java b/src/main/java/org/spigotmc/WatchdogThread.java
-index 6cf4abdde885315d996e3d34f2bdd54cffbd91ed..be4bcf85a15018c3c53b9f06dc86f80fd57bf3d7 100644
+index efcab36817492d7a9943d63ee76b079abfac436b..eb14550b1f48280ea4d43c8a8459bec8503ac6a4 100644
 --- a/src/main/java/org/spigotmc/WatchdogThread.java
 +++ b/src/main/java/org/spigotmc/WatchdogThread.java
 @@ -75,14 +75,14 @@ public class WatchdogThread extends ca.spottedleaf.moonrise.common.util.TickThre
@@ -76,7 +76,7 @@ index 6cf4abdde885315d996e3d34f2bdd54cffbd91ed..be4bcf85a15018c3c53b9f06dc86f80f
                      logger.log(Level.SEVERE, "If you see a plugin in the Server thread dump below, then please report it to that author");
                      logger.log(Level.SEVERE, "\t *Especially* if it looks like HTTP or MySQL operations are occurring");
                      logger.log(Level.SEVERE, "If you see a world save or edit, then it means you did far more than your server can handle at once");
-                     logger.log(Level.SEVERE, "\t If this is the case, consider increasing timeout-time in spigot.yml but note that this will replace the crash with LARGE lag spikes");
+                     logger.log(Level.SEVERE, "\t If this is the case, consider increasing watchdog.timeout-seconds in paper-global.yml but note that this will replace the crash with LARGE lag spikes");
 -                    logger.log(Level.SEVERE, "If you are unsure or still think this is a Purpur bug, please report this to https://github.com/PurpurMC/Purpur/issues"); // Purpur - Rebrand
 +                    logger.log(Level.SEVERE, "If you are unsure or still think this is a Misteln bug, please report this to https://github.com/BrilliantTeam/Misteln/issues"); // Purpur - Rebrand // Misteln
                      logger.log(Level.SEVERE, "Be sure to include ALL relevant console errors and Minecraft crash reports");

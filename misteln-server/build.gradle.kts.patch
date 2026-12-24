@@ -33,26 +33,17 @@
      // Purpur end - Rebrand
  
      /*updatingMinecraft { // Purpur start - Rebrand - we don't need this
-@@ -114,14 +_,19 @@
-     main {
-         java { srcDir("../paper-server/src/main/java") }
-         resources { srcDir("../paper-server/src/main/resources") }
-+        java { srcDir("../purpur-server/src/main/java") } // Misteln
-+        resources { srcDir("../purpur-server/src/main/resources") } // Misteln
-     }
-     test {
-         java { srcDir("../paper-server/src/test/java") }
-         resources { srcDir("../paper-server/src/test/resources") }
-+        java { srcDir("../purpur-server/src/test/java") } // Misteln
-+        resources { srcDir("../purpur-server/src/test/resources") } // Misteln
-     }
+@@ -91,7 +_,9 @@
  }
- val log4jPlugins = sourceSets.create("log4jPlugins") {
-     java { srcDir("../paper-server/src/log4jPlugins/java") }
+ 
+ // Purpur start - Rebrand
+-val log4jPlugins = sourceSets.create("log4jPlugins")
++val log4jPlugins = sourceSets.create("log4jPlugins") {
 +    java { srcDir("../purpur-server/src/log4jPlugins/java") } // Misteln
- }
- // Purpur end - Rebrand
++}
  configurations.named(log4jPlugins.compileClasspathConfigurationName) {
+     extendsFrom(configurations.compileClasspath.get())
+ }
 @@ -146,7 +_,7 @@
  }
  
@@ -91,3 +82,18 @@
              "Build-Number" to (build ?: ""),
              "Build-Time" to buildTime.toString(),
              "Git-Branch" to gitBranch,
+@@ -215,10 +_,14 @@
+     main {
+         java { srcDir("../paper-server/src/main/java") }
+         resources { srcDir("../paper-server/src/main/resources") }
++        java { srcDir("../purpur-server/src/main/java") } // Misteln
++        resources { srcDir("../purpur-server/src/main/resources") } // Misteln
+     }
+     test {
+         java { srcDir("../paper-server/src/test/java") }
+         resources { srcDir("../paper-server/src/test/resources") }
++        java { srcDir("../purpur-server/src/test/java") } // Misteln
++        resources { srcDir("../purpur-server/src/test/resources") } // Misteln
+     }
+ }
+ // Purpur end - Rebrand

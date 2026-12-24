@@ -6,10 +6,10 @@ Subject: [PATCH] Upgrade renames and formats tests
 
 diff --git a/src/test/java/org/bukkit/craftbukkit/inventory/UpgradeRenamesAndFormatsTest.java b/src/test/java/org/bukkit/craftbukkit/inventory/UpgradeRenamesAndFormatsTest.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c4697686ea120d805785edb50ed1e22a10e95ce0
+index 000000000..af1d439ae
 --- /dev/null
 +++ b/src/test/java/org/bukkit/craftbukkit/inventory/UpgradeRenamesAndFormatsTest.java
-@@ -0,0 +1,225 @@
+@@ -0,0 +1,236 @@
 +package org.bukkit.craftbukkit.inventory;
 +
 +import static org.junit.jupiter.api.Assertions.*;
@@ -43,6 +43,7 @@ index 0000000000000000000000000000000000000000..c4697686ea120d805785edb50ed1e22a
 +    private static final int V1_21_4 = 4189;
 +    private static final int V26_2 = 4903;
 +    private static final int V26_3_SNAPSHOT9 = 5011;
++    private static final int V26_3 = 5023;
 +    private static final int CURRENT = SharedConstants.getCurrentVersion().dataVersion().version();
 +
 +    private static CompoundTag snbt(String data) throws Exception {
@@ -80,6 +81,16 @@ index 0000000000000000000000000000000000000000..c4697686ea120d805785edb50ed1e22a
 +
 +        assertEquals("minecraft:ocean_monument_map", components.getCompoundOrEmpty("minecraft:repairable").getStringOr("items", null));
 +        assertEquals("minecraft:jungle_pyramid_map", components.getCompoundOrEmpty("minecraft:lock").getListOrEmpty("items").getStringOr(0, null));
++    }
++
++    @Test
++    public void testDefaultComponentSoundsKeptFrom26_3() throws Exception {
++        CompoundTag components = MCDataConverter.convertTag(MCTypeRegistry.ITEM_STACK, snbt("{id:\"minecraft:apple\",count:1,components:{"
++            + "\"minecraft:consumable\":{},\"minecraft:equippable\":{slot:\"head\"}}}"), V26_3, CURRENT).getCompoundOrEmpty("components");
++
++        assertEquals("minecraft:entity.generic.eat", components.getCompoundOrEmpty("minecraft:consumable").getStringOr("sound", null));
++        assertEquals("minecraft:item.armor.equip_generic", components.getCompoundOrEmpty("minecraft:equippable").getStringOr("equip_sound", null));
++        assertEquals("minecraft:item.shears.snip", components.getCompoundOrEmpty("minecraft:equippable").getStringOr("shearing_sound", null));
 +    }
 +
 +    @Test
