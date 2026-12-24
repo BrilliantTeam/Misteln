@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: RICE0707 <master.end.9377@gmail.com>
+Date: Thu, 24 Dec 2026 16:10:10 +0800
+Subject: [PATCH] Do not share empty tags between parsed SNBT
+
+
+diff --git a/net/minecraft/nbt/SnbtGrammar.java b/net/minecraft/nbt/SnbtGrammar.java
+index a11699de1b4800b4cf14b5c450861468862e7554..45722795e4a32d7fd4fdb43058740e11139b0f5e 100644
+--- a/net/minecraft/nbt/SnbtGrammar.java
++++ b/net/minecraft/nbt/SnbtGrammar.java
+@@ -270,8 +270,6 @@ public class SnbtGrammar {
+     public static <T> Grammar<CommandParserState, T> createParser(final DynamicOps<T> ops) {
+         T trueValue = ops.createBoolean(true);
+         T falseValue = ops.createBoolean(false);
+-        T emptyMapValue = ops.emptyMap();
+-        T emptyList = ops.emptyList();
+         Dictionary<CommandParserState> rules = new Dictionary<>();
+         Atom<SnbtGrammar.Sign> sign = Atom.of("sign");
+         rules.put(
+@@ -620,7 +618,7 @@ public class SnbtGrammar {
+         rules.put(mapLiteral, Term.sequence(StringReaderTerms.character('{'), Scope.increaseDepth(), rules.named(mapEntries), Scope.decreaseDepth(), StringReaderTerms.character('}')), scope -> { // Paper - track depth
+             List<Entry<String, T>> entries = scope.getOrThrow(mapEntries);
+             if (entries.isEmpty()) {
+-                return emptyMapValue;
++                return ops.emptyMap(); // Misteln - DataConverter edits tags in place, never share the empty one
+             }
+ 
+             Builder<T, T> builder = ImmutableMap.builderWithExpectedSize(entries.size());
+@@ -673,7 +671,7 @@ public class SnbtGrammar {
+                     return entries.isEmpty() ? arrayType.create(ops) : arrayType.create(ops, entries, state);
+                 } else {
+                     List<T> entries = scope.getOrThrow(listEntries);
+-                    return entries.isEmpty() ? emptyList : ops.createList(entries.stream());
++                    return entries.isEmpty() ? ops.emptyList() : ops.createList(entries.stream()); // Misteln - DataConverter edits tags in place, never share the empty one
+                 }
+             }
+         );
